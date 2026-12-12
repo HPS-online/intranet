@@ -9754,6 +9754,8 @@ const firebaseConfig = {
            </div>` : '';
       const cancelBtn = opts.canCancel && r.status === 'pending'
         ? `<div style="margin-top:8px"><button class="btn btn-sm btn-outline" style="font-size:12px" onclick="leaveCancel('${jsq(r.id)}')">Cancel</button></div>` : '';
+      const deleteBtn = opts.canDelete
+        ? `<div style="margin-top:8px"><button class="btn btn-sm" style="font-size:11px;background:none;border:none;color:var(--subtext);padding:2px 0;cursor:pointer" onclick="leaveDelete('${jsq(r.id)}')" title="Delete this request (admins only)">🗑 Delete</button></div>` : '';
       return `
         <tr>
           ${opts.showName ? `<td><div class="lt-name">${escHtml(r.name)}</div><div class="lt-sub">${escHtml(r.email)}</div></td>` : ''}
@@ -9762,7 +9764,7 @@ const firebaseConfig = {
           <td>${escHtml(r.trtPreference || '—')}</td>
           <td style="font-size:13px;max-width:320px">${details}</td>
           <td style="white-space:nowrap">${escHtml(created)}</td>
-          <td>${leaveStatusBadge(r.status)}${cancelBtn}${decideBtns}</td>
+          <td>${leaveStatusBadge(r.status)}${cancelBtn}${decideBtns}${deleteBtn}</td>
         </tr>`;
     }).join('');
     return `
@@ -9803,7 +9805,7 @@ const firebaseConfig = {
       // Pending first, then everything else newest first
       list.sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
       el.innerHTML = list.length
-        ? leaveRenderTable(list, { showName: true, canDecide: true })
+        ? leaveRenderTable(list, { showName: true, canDecide: true, canDelete: true })
         : '<div class="db-empty" style="padding:20px">No leave requests yet.</div>';
     } catch (e) {
       el.innerHTML = `<div class="db-empty">Could not load requests: ${escHtml(e.message)}</div>`;
@@ -10004,7 +10006,7 @@ const firebaseConfig = {
 
   // Adds rows without overwriting: fills an empty row if there is one, skips duplicates
   async function leaveWriteDaybook(items) {
-    let added = 0;
+    const written = [];   // [{ date, absent }] — saved on the request so Delete can undo it
     for (const it of items) {
       if (!it.row) continue;
       const ref = doc(db, 'daybook', it.date);
@@ -10014,9 +10016,9 @@ const firebaseConfig = {
       const emptyIdx = rows.findIndex(x => !x.absent && !x.reliever && !x.duty && !x.nit);
       if (emptyIdx >= 0) rows[emptyIdx] = it.row; else rows.push(it.row);
       await setDoc(ref, { rows, updatedAt: serverTimestamp(), updatedBy: currentStaffName + ' (leave approval)' }, { merge: true });
-      added++;
+      written.push({ date: it.date, absent: it.row.absent });
     }
-    return added;
+    return written;
   }
 
   // Staff list: name used on the yard duty / specialist timetables (only needed for shared first names)
@@ -10096,8 +10098,9 @@ const firebaseConfig = {
       if (approving && document.getElementById('leave-dec-daybook').checked) {
         try {
           const prep = await _leaveDecision.prep;
-          const added = await leaveWriteDaybook(leaveDaybookItems(prep, r, code, trt));
-          await updateDoc(doc(db, 'leave_requests', id), { daybookAdded: true });
+          const written = await leaveWriteDaybook(leaveDaybookItems(prep, r, code, trt));
+          const added = written.length;
+          await updateDoc(doc(db, 'leave_requests', id), { daybookAdded: true, daybookEntries: written });
           daybookMsg = ` Added to ${added} day${added === 1 ? '' : 's'} of the daybook.`;
         } catch (e) {
           console.error('Daybook update failed:', e);
@@ -10139,6 +10142,56 @@ const firebaseConfig = {
       btn.disabled = false;
     }
   }
+
+  // ── Admin: delete a request, optionally removing the daybook rows it added ──
+  // Rows are matched by date + the exact "Absent" text the approval wrote (e.g. "Tonya (Special)").
+  // If someone has since edited that text in the daybook, that row is left alone.
+  async function leaveDelete(id) {
+    const r = _leaveAll[id];
+    if (!r) return;
+    if (!confirm(`Delete ${r.name}'s ${r.type.toLowerCase()} request?\n\nThis can't be undone. No email is sent.`)) return;
+
+    // Which daybook rows did this request add?
+    let entries = Array.isArray(r.daybookEntries) ? r.daybookEntries : [];
+    if (!entries.length && r.daybookAdded && r.approvedCode) {
+      // Approved before rows were tracked: work out what the approval would have written
+      const first = (r.name || '').split(' ')[0] || r.name;
+      entries = (r.dates || []).map(d => ({
+        date: d.date,
+        absent: `${first} (${r.approvedCode}${d.part === 'am' ? ', AM' : d.part === 'pm' ? ', PM' : ''})`
+      }));
+    }
+    let removeRows = false;
+    if (entries.length) {
+      removeRows = confirm(`Also remove the daybook row${entries.length === 1 ? '' : 's'} this request added?\n\n` +
+        entries.map(e => `• ${leaveFormatDate(e.date)} — ${e.absent}`).join('\n') +
+        `\n\nOK = remove them    Cancel = keep them in the daybook`);
+    }
+
+    try {
+      let removed = 0, notFound = 0;
+      if (removeRows) {
+        for (const e of entries) {
+          const ref = doc(db, 'daybook', e.date);
+          const snap = await getDoc(ref);
+          const rows = (snap.exists() && Array.isArray(snap.data().rows)) ? snap.data().rows : [];
+          const keep = rows.filter(x => (x.absent || '').trim().toLowerCase() !== e.absent.toLowerCase());
+          if (keep.length === rows.length) { notFound++; continue; }
+          await setDoc(ref, { rows: keep, updatedAt: serverTimestamp(), updatedBy: currentStaffName + ' (leave deleted)' }, { merge: true });
+          removed += rows.length - keep.length;
+        }
+      }
+      await deleteDoc(doc(db, 'leave_requests', id));
+      showToast(`Request deleted.${removeRows ? ` Removed ${removed} daybook row${removed === 1 ? '' : 's'}.` : ''}` +
+                (notFound ? ` ${notFound} row${notFound === 1 ? '' : 's'} not found (edited or already removed).` : ''), 'success');
+      leaveLoadAll();
+      leaveLoadMine();
+    } catch (e) {
+      console.error('Leave delete failed:', e);
+      showToast('Could not delete: ' + (e.code || e.message), 'error');
+    }
+  }
+  window._leaveDeleteModule = leaveDelete;
 
   window._leaveOpenDecisionModule    = leaveOpenDecision;
   window._leaveConfirmDecisionModule = leaveConfirmDecision;
@@ -13910,6 +13963,7 @@ const firebaseConfig = {
   function leaveOpenDecision(id, mode) { if (window._leaveOpenDecisionModule) window._leaveOpenDecisionModule(id, mode); }
   function leaveConfirmDecision()      { if (window._leaveConfirmDecisionModule) window._leaveConfirmDecisionModule(); }
   function setTimetableName(e, n, c)   { if (window._setTimetableNameModule) window._setTimetableNameModule(e, n, c); }
+  function leaveDelete(id)             { if (window._leaveDeleteModule) window._leaveDeleteModule(id); }
   function suggestFilter(f)               { if (window.suggestFilter)               window.suggestFilter(f); }
   function suggestSubmit()                { if (window.suggestSubmit)               window.suggestSubmit(); }
   function suggestSaveComment(id)         { if (window.suggestSaveComment)          window.suggestSaveComment(id); }

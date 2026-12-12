@@ -12068,8 +12068,15 @@ const firebaseConfig = {
         if (!_hubItems[data.subId]) _hubItems[data.subId] = [];
         _hubItems[data.subId].push(data);
       });
+      // Items show in "smart" name order, so Week 2 comes before Week 10
+      Object.values(_hubItems).forEach(list => list.sort(hubItemCompare));
       hubRender();
     } catch(e) { el.innerHTML = `<div class="db-empty">Error loading: ${escHtml(e.message)}</div>`; }
+  }
+
+  function hubItemCompare(a, b) {
+    const name = x => x.label || x.fileName || x.url || x.text || '';
+    return name(a).localeCompare(name(b), undefined, { numeric: true, sensitivity: 'base' });
   }
 
   function hubRender() {
@@ -12083,6 +12090,8 @@ const firebaseConfig = {
 
   function hubRenderSection(sec) {
     const subs = _hubSubs[sec.id] || [];
+    const activeSubs   = subs.filter(s => !s.archived);
+    const archivedSubs = subs.filter(s => s.archived);
     const totalItems = subs.reduce((n, sub) => n + (_hubItems[sub.id]||[]).length, 0);
     const adminBtns = `
       <button onclick="hubEditSection('${jsq(sec.id)}')" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:14px;padding:4px" title="Edit section">✏️</button>`;
@@ -12098,8 +12107,32 @@ const firebaseConfig = {
           <span id="hub-chev-${sec.id}" style="color:var(--subtext);font-size:18px;transition:transform 0.2s">▾</span>
         </div>
         <div id="hub-body-${sec.id}" style="display:none;border-top:1px solid var(--gray2);padding:14px 18px">
-          ${subs.map((sub, i) => hubRenderSub(sub, i, subs.length)).join('')}
+          ${activeSubs.map((sub, i) => hubRenderSub(sub, i, activeSubs.length)).join('')}
           <button onclick="hubOpenAddSub('${jsq(sec.id)}')" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--subtext);padding:6px 10px;border:1px dashed var(--gray2);border-radius:6px;cursor:pointer;margin-top:10px;background:none">+ Add subsection</button>
+          ${archivedSubs.length ? `
+            <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--gray2)">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--subtext);margin-bottom:8px">Archived</div>
+              ${archivedSubs.map(sub => hubRenderArchivedSub(sub)).join('')}
+            </div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  // An archived subsection: one collapsed line, click to show its items, ↩️ to restore
+  function hubRenderArchivedSub(sub) {
+    const items = _hubItems[sub.id] || [];
+    return `
+      <div style="margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div onclick="hubToggleArchivedSub('${jsq(sub.id)}')" style="flex:1;cursor:pointer;font-size:13px;font-weight:600;color:var(--subtext);padding:8px 12px;background:var(--gray1);border-radius:6px;display:flex;align-items:center;gap:8px">
+            <span>📦</span>
+            <span style="flex:1">${escHtml(sub.title)} <span style="font-weight:400">(${items.length} item${items.length!==1?'s':''})</span></span>
+            <span id="hub-arch-chev-${escHtml(sub.id)}">▸</span>
+          </div>
+          <button onclick="hubArchiveSub('${jsq(sub.id)}','${jsq(sub.sectionId)}',false)" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:13px;padding:2px 4px" title="Restore to main list">↩️</button>
+        </div>
+        <div id="hub-arch-body-${escHtml(sub.id)}" style="display:none;flex-direction:column;gap:6px;margin-top:6px;padding-left:12px">
+          ${items.map(item => hubRenderItem(item)).join('')}
         </div>
       </div>`;
   }
@@ -12115,6 +12148,8 @@ const firebaseConfig = {
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--subtext);flex:1">${escHtml(sub.title)}</div>
           ${upBtn}${downBtn}
+          <button onclick="hubRenameSub('${jsq(sub.id)}','${jsq(sub.sectionId)}')" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:12px;padding:2px 4px" title="Rename subsection">✏️</button>
+          <button onclick="hubArchiveSub('${jsq(sub.id)}','${jsq(sub.sectionId)}',true)" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:12px;padding:2px 4px" title="Archive subsection (hides it at the bottom, nothing is deleted)">📦</button>
           <button onclick="hubDeleteSub('${jsq(sub.id)}','${jsq(sub.sectionId)}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:12px;padding:2px 4px" title="Delete subsection">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px">
@@ -12223,19 +12258,15 @@ const firebaseConfig = {
   }
 
   async function hubMoveSub(subId, sectionId, direction) {
-    const subs = (_hubSubs[sectionId] || []).slice();
+    const subs = (_hubSubs[sectionId] || []).filter(s => !s.archived);   // archived ones don't take part
     const idx  = subs.findIndex(s => s.id === subId);
     if (idx < 0) return;
     const newIdx = idx + direction;
     if (newIdx < 0 || newIdx >= subs.length) return;
-    // Swap orders
-    const a = subs[idx];
-    const b = subs[newIdx];
+    // Swap the two, then renumber every active subsection 0, 1, 2… so the order stays tidy
+    [subs[idx], subs[newIdx]] = [subs[newIdx], subs[idx]];
     try {
-      await Promise.all([
-        updateDoc(doc(db, 'hub_subsections', a.id), { order: newIdx }),
-        updateDoc(doc(db, 'hub_subsections', b.id), { order: idx })
-      ]);
+      await Promise.all(subs.map((s, i) => updateDoc(doc(db, 'hub_subsections', s.id), { order: i })));
       await hubLoadAll();
       // Keep section open
       const body = document.getElementById('hub-body-' + sectionId);
@@ -12244,6 +12275,61 @@ const firebaseConfig = {
     } catch(e) { showToast('Error reordering: ' + e.message, 'error'); }
   }
   window.hubMoveSub = hubMoveSub;
+
+  // Reload the Hub and keep this section open
+  async function hubReloadKeepOpen(sectionId) {
+    await hubLoadAll();
+    const body = document.getElementById('hub-body-' + sectionId);
+    const chev = document.getElementById('hub-chev-' + sectionId);
+    if (body) { body.style.display = ''; chev.style.transform = 'rotate(180deg)'; }
+  }
+
+  async function hubRenameSub(subId, sectionId) {
+    const sub = (_hubSubs[sectionId] || []).find(s => s.id === subId);
+    if (!sub) return;
+    const name = prompt('Rename subsection:', sub.title || '');
+    if (name === null) return;                 // cancelled
+    const title = name.trim();
+    if (!title || title === sub.title) return;
+    try {
+      await updateDoc(doc(db, 'hub_subsections', subId), { title });
+      await hubReloadKeepOpen(sectionId);
+      showToast('Subsection renamed.', 'success');
+    } catch (e) { showToast('Error renaming: ' + e.message, 'error'); }
+  }
+
+  // Archive = hide at the bottom of the section, collapsed. Nothing is deleted.
+  // Yearly routine: rename "Bulletins" → "Bulletins 2026", archive it, add a new "Bulletins".
+  async function hubArchiveSub(subId, sectionId, archive) {
+    const all = _hubSubs[sectionId] || [];
+    const sub = all.find(s => s.id === subId);
+    if (!sub) return;
+    const msg = archive
+      ? `Archive "${sub.title}"?\n\nIt will move to the bottom of this section, collapsed. Nothing is deleted, and you can restore it at any time.`
+      : `Restore "${sub.title}" to the main list?`;
+    if (!confirm(msg)) return;
+    const update = archive
+      ? { archived: true, archivedAt: serverTimestamp(), archivedBy: currentUser?.email || '' }
+      : { archived: false, order: all.filter(s => !s.archived).length };   // restored ones go to the bottom of the list
+    try {
+      await updateDoc(doc(db, 'hub_subsections', subId), update);
+      await hubReloadKeepOpen(sectionId);
+      showToast(archive ? 'Subsection archived.' : 'Subsection restored.', 'success');
+    } catch (e) { showToast('Error: ' + e.message, 'error'); }
+  }
+
+  function hubToggleArchivedSub(subId) {
+    const body = document.getElementById('hub-arch-body-' + subId);
+    const chev = document.getElementById('hub-arch-chev-' + subId);
+    if (!body) return;
+    const open = body.style.display !== 'none';
+    body.style.display = open ? 'none' : 'flex';
+    if (chev) chev.textContent = open ? '▸' : '▾';
+  }
+
+  window.hubRenameSub         = hubRenameSub;
+  window.hubArchiveSub        = hubArchiveSub;
+  window.hubToggleArchivedSub = hubToggleArchivedSub;
 
   async function hubDeleteSub(subId, sectionId) {
     if (!confirm('Delete this subsection and its items?')) return;
@@ -13017,6 +13103,9 @@ const firebaseConfig = {
   function hubOpenAddSub(sId,secId)    { if (window.hubOpenAddSub)        window.hubOpenAddSub(sId,secId); }
   function hubSaveSub()                { if (window.hubSaveSub)           window.hubSaveSub(); }
   function hubDeleteSub(sId,secId)     { if (window.hubDeleteSub)         window.hubDeleteSub(sId,secId); }
+  function hubRenameSub(sId,secId)     { if (window.hubRenameSub)         window.hubRenameSub(sId,secId); }
+  function hubArchiveSub(sId,secId,a)  { if (window.hubArchiveSub)        window.hubArchiveSub(sId,secId,a); }
+  function hubToggleArchivedSub(sId)   { if (window.hubToggleArchivedSub) window.hubToggleArchivedSub(sId); }
   function hubCloseSubModal()          { if (window.hubCloseSubModal)     window.hubCloseSubModal(); }
   function hubSetType(t)               { if (window.hubSetType)           window.hubSetType(t); }
   function hubOpenAddItem(sId,secId)   { if (window.hubOpenAddItem)       window.hubOpenAddItem(sId,secId); }

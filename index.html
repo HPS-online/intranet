@@ -632,6 +632,35 @@
 
     .filter-bar input { min-width: 220px; }
 
+    /* ── Daybook key-dates banner ── */
+    .kd-banner { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .kd-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff8e6; border: 1px solid #f5d48a;
+      border-left: 4px solid var(--gold); border-radius: 8px; padding: 9px 14px; font-size: 14px; color: var(--navy); }
+    .kd-line.kd-holiday { background: #fdecec; border-color: #f5b5b5; border-left-color: #dc2626; }
+    .kd-line.kd-term { background: #eef1fb; border-color: #d5dbf3; border-left-color: var(--navy); }
+    .kd-when { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #92400e; white-space: nowrap; }
+    .kd-line.kd-holiday .kd-when { color: #991b1b; }
+    .kd-line.kd-term .kd-when { color: var(--navy); }
+    .kd-items { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; }
+    .kd-range { font-weight: 400; color: var(--subtext); font-size: 12px; }
+
+    /* ── What's new ── */
+    #whatsnew-btn { position: relative; background: rgba(245,172,28,0.12); color: #f5ac1c; border: 1px solid rgba(245,172,28,0.35); margin-right: 10px; }
+    .whatsnew-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; background: #f5ac1c; border-radius: 50%; border: 2px solid var(--navy); display: none; }
+    .wn-release { margin-bottom: 28px; }
+    .wn-release-date { font-size: 13px; font-weight: 800; color: var(--subtext); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+    .wn-item { background: #fff; border: 1px solid var(--gray2); border-radius: var(--radius); margin-bottom: 10px; box-shadow: var(--shadow); }
+    .wn-item summary { list-style: none; cursor: pointer; padding: 16px 20px; display: flex; gap: 14px; align-items: flex-start; }
+    .wn-item summary::-webkit-details-marker { display: none; }
+    .wn-icon { font-size: 22px; line-height: 1.2; flex-shrink: 0; }
+    .wn-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+    .wn-summary { font-size: 14px; color: var(--navy); margin-top: 4px; line-height: 1.5; }
+    .wn-benefit { font-size: 13px; color: #065f46; margin-top: 6px; }
+    .wn-more { font-size: 12px; color: var(--subtext); margin-top: 8px; }
+    .wn-item[open] .wn-more { display: none; }
+    .wn-details { padding: 0 20px 18px 56px; font-size: 14px; color: var(--navy); line-height: 1.6; }
+    .wn-details h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--subtext); margin: 0 0 6px; }
+
     /* ── Leave request tables ── */
     .leave-table td { font-size: 14px; padding: 14px 16px; vertical-align: top; color: var(--navy); line-height: 1.45; }
     .leave-table tbody tr { cursor: default; }
@@ -2516,6 +2545,7 @@
     <button class="nav-btn" onclick="showView('meetings');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📝 Meetings</button>
     <button class="nav-btn" onclick="showView('hub');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏫 Highbury Hub</button>
     <button class="nav-btn" onclick="showView('suggest');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">💡 Suggest an Edit</button>
+    <button class="nav-btn" onclick="showView('whatsnew');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">✨ What's new</button>
     <button class="nav-btn" id="mobile-nav-leadership" onclick="showView('leadershipMeetings');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px;color:#f5ac1c">Leadership Minutes</button>
     <button class="nav-btn admin-only" id="mobile-nav-admin" onclick="showView('admin');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px;color:#f5ac1c">⚙️ Admin</button>
     <div style="margin-top:auto;padding:16px 20px;border-top:1px solid rgba(255,255,255,0.1)">
@@ -2549,6 +2579,7 @@
       </nav>
     </div>
     <div class="topbar-right">
+      <button class="btn btn-sm" id="whatsnew-btn" onclick="showView('whatsnew')" title="See what's changed on HPS Online">✨ What's new<span class="whatsnew-dot" id="whatsnew-dot"></span></button>
       <span class="user-chip">Signed in as <strong id="topbar-name">—</strong></span>
       <button class="btn btn-outline btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.3)" id="sign-out-btn">Sign Out</button>
     </div>
@@ -2609,7 +2640,8 @@
           <div class="tile-icon" style="background:#b2d8d8;color:#2a6e6e;font-family:'Montserrat',sans-serif;font-weight:800;font-size:16px;width:40px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;">EIK</div>
           <div class="tile-label">EIK</div>
         </div>
-        <div class="quick-tile" onclick="window.open('https://form.jotform.com/230297613966869','_blank')">
+        <!-- Planned Leave now opens the Leave Request tab (Dec 2026). Old Jotform: https://form.jotform.com/230297613966869 -->
+        <div class="quick-tile" onclick="showView('leave')">
           <div class="tile-icon">📝</div>
           <div class="tile-label">Planned Leave</div>
         </div>
@@ -2724,6 +2756,9 @@
         </div>
         <button onclick="daybookGoToday()" style="margin-left:auto">Today</button>
       </div>
+
+      <!-- Key dates banner: today, running this week, and the next school day (see KEY_DATES) -->
+      <div id="daybook-keydates" class="kd-banner"></div>
 
       <div class="home-card" style="margin-bottom:20px">
         <div class="home-card-header"><h3>Staff Absences & Duties</h3></div>
@@ -4787,6 +4822,7 @@
         <a href="#admin-nit"       class="tt-tab" style="text-decoration:none">💰 NIT</a>
         <a href="#admin-routing"   class="tt-tab" style="text-decoration:none">🎫 Ticket Routing</a>
         <a href="#admin-leave"     class="tt-tab" style="text-decoration:none">🏖️ Leave</a>
+        <a href="#admin-keydates"  class="tt-tab" style="text-decoration:none">📅 Key Dates</a>
         <!-- SP admin nav hidden - managed via timetable view -->
         <a href="#admin-users"     class="tt-tab" style="text-decoration:none">👥 Users</a>
       </div>
@@ -4990,6 +5026,28 @@
         </div>
         <input type="text" id="leave-recipients" class="form-input" placeholder="name@schools.sa.edu.au, name2@schools.sa.edu.au" autocapitalize="off">
         <div id="leave-settings-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
+      </div>
+
+      <!-- ── DAYBOOK KEY DATES ── -->
+      <div id="admin-keydates" style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:24px;border-left:4px solid var(--gold)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:0.3px">📅 Daybook Key Dates</div>
+            <div style="font-size:12px;color:var(--subtext);margin-top:3px">Shown as a banner on the daybook on the day, and on the school day before. Untick any you don't want, and add school dates like pupil-free days or sports day.</div>
+          </div>
+          <button class="btn btn-gold" onclick="keyDatesSave()" style="flex-shrink:0">💾 Save</button>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 8px">School dates</div>
+        <div id="kd-custom-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+          <input type="date" id="kd-new-start" class="form-input" style="max-width:170px" title="Date (or first day)">
+          <input type="date" id="kd-new-end" class="form-input" style="max-width:170px" title="Last day (optional, for more than one day)">
+          <input type="text" id="kd-new-label" class="form-input" style="flex:1;min-width:200px" placeholder="e.g. Pupil-free day, Sports Day, Rainbow Run">
+          <button class="btn btn-sm btn-outline" onclick="keyDatesAddCustom()">+ Add</button>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin:0 0 8px">Department calendar 2027</div>
+        <div id="kd-builtin-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 16px;font-size:13px"></div>
+        <div id="kd-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
       </div>
 
       <div id="admin-users" class="tickets-table-wrap">
@@ -5385,6 +5443,15 @@
         </div>
         <div id="doc-preview-body" style="height:calc(92vh - 70px);overflow:auto;background:#f0f0f0;display:flex;align-items:center;justify-content:center"></div>
       </div>
+    </div>
+
+    <!-- ══ WHAT'S NEW (update history — entries live in CHANGELOG in the script) ══ -->
+    <div id="view-whatsnew" class="view">
+      <div class="page-header">
+        <h2>What's New</h2>
+        <p>Changes to HPS Online, newest first. Click any update to see what changed and why.</p>
+      </div>
+      <div id="whatsnew-list"></div>
     </div>
 
     <!-- ══ LEAVE REQUEST (Stage 1: form, notifications, my requests) ══ -->
@@ -7604,6 +7671,7 @@ const firebaseConfig = {
     document.getElementById('nav-leadership').style.display = currentIsLeadershipMember ? '' : 'none';
 
     setGreeting();
+    whatsNewUpdateDot();
     loadAllTickets();
     ticketRoutingLoad();
     setupReportDropdowns();
@@ -7929,7 +7997,7 @@ const firebaseConfig = {
       ) b.classList.add('active');
     });
     if (view === 'tickets')  { renderDashboard(); renderAllTickets(allTickets); setupReportDropdowns(); applyFilters(); }
-    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
+    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
     if (view === 'naplan' && !_npInited) { _npInited = true; npInitDashboard(); }
     if (view === 'meetings') meetingsInit();
     if (view === 'leadershipMeetings') lmInit();
@@ -7937,6 +8005,7 @@ const firebaseConfig = {
     if (view === 'hub')       hubInit();
     if (view === 'suggest')  suggestInit();
     if (view === 'leave')    leaveInit();
+    if (view === 'whatsnew') whatsNewRender();
     if (view === 'planner')  plannerLoad();
     if (view === 'daybook') {
       daybookCurrentDate = new Date();
@@ -8629,6 +8698,7 @@ const firebaseConfig = {
       badge.innerHTML = '<span style="background:var(--gray2);color:var(--gray3);font-size:11px;padding:2px 10px;border-radius:20px">School Holidays</span>';
     }
     document.getElementById('daybook-next-btn').disabled = false;
+    keyDatesRenderBanner(key);
     document.getElementById('daybook-edit-btn').style.display = (key >= today || currentIsAdmin) ? '' : 'none';
 
     const snap = await getDoc(doc(db, 'daybook', key));
@@ -9500,6 +9570,300 @@ const firebaseConfig = {
     }
   }
   window.resendInvite = resendInvite;
+
+  // ══════════════════════════════════════
+  // WHAT'S NEW — update history shown to all staff
+  // ══════════════════════════════════════
+  // ➜ Each time the site changes, add a new release at the TOP of this list, in plain
+  //   language: what changed, the benefit, and (in details) what changed and why.
+  //   Describe security changes in general terms only — no detail about how a gap worked.
+  //   The gold dot on "✨ What's new" shows until someone opens the page (remembered per browser).
+  const CHANGELOG = [
+    {
+      id: '2026-12-12',
+      date: '12 December 2026',
+      items: [
+        { icon: '🏖️', title: 'New: Leave Request',
+          summary: 'A new Leave Request page replaces the Jotform. Submit leave or off-site activities (excursions, camps, SAPSASA), see the status of your requests, and get an email when leadership responds.',
+          benefit: 'Faster cover arrangements and fewer emails back and forth.',
+          details: 'Choose the type of leave, add your dates (full day, morning or afternoon), and add a TRT preference or a note if it helps. Leadership is emailed straight away. When your request is approved, you get an email, and the daybook is filled in automatically with your name, the TRT, your yard duty and your NIT, taken from the timetables. This replaces the old leave Jotform. It does not replace applying for your leave in EIK — you still need to do that.' },
+        { icon: '📅', title: 'Key dates on the daybook',
+          summary: 'The daybook now shows a banner for public holidays, term dates and important days and weeks, on the day and on the school day before.',
+          benefit: 'No more surprises — you can see what\'s coming up at a glance.',
+          details: 'Dates come from the Department\'s 2027 school calendar (for example NAPLAN, Book Week, R U OK? Day and public holidays), plus school dates that admins add, such as pupil-free days or sports day. Weeks like NAPLAN show on every day they run.' },
+        { icon: '🔒', title: 'Stronger security',
+          summary: 'Only approved staff can now see or change information on HPS Online, and Leadership Minutes attachments are limited to the leadership team.',
+          benefit: 'Staff and school information stays protected.',
+          details: 'We reviewed how HPS Online checks who you are and what you can see, and tightened the rules so every part of the site checks that you are on the approved staff list. File uploads now have a size limit, and only admins can add or remove staff accounts.' },
+        { icon: '💾', title: 'Automatic backups',
+          summary: 'HPS Online now keeps a minute-by-minute history for 7 days, a weekly backup for 14 weeks, and a safety net for deleted files.',
+          benefit: 'If something is deleted by mistake, it can be recovered.',
+          details: 'Before this, a deleted ticket, Hub page or meeting record was gone for good. Now an admin can restore information from any point in the last week, from a weekly backup going back a full term, and recover deleted files for a short time.' },
+        { icon: '👤', title: 'Easier logins for new staff',
+          summary: 'Admins now create new staff logins. The new person gets an email with a temporary password and chooses their own the first time they sign in.',
+          benefit: 'Quicker set-up, and no more reset links that don\'t work.',
+          details: 'School email security sometimes "clicks" links before you do, which used up one-time set-up links. A temporary password can\'t be used up that way. The first time you sign in, you\'ll be asked to choose your own password.' },
+        { icon: '📚', title: 'Tidier Highbury Hub',
+          summary: 'Hub items now sort by name (Week 2 comes before Week 10), and old sections such as past bulletins can be archived out of the way.',
+          benefit: 'Easier to find what you need.',
+          details: 'Archived sections sit at the bottom of their area as a single line. Click to open them — nothing has been deleted.' },
+        { icon: '🛠️', title: 'Behind-the-scenes fixes',
+          summary: 'Text you type is handled more safely across the site. Names with apostrophes (like O\'Brien) now work in the staff search, and planner events with apostrophes open properly.',
+          benefit: 'Fewer glitches.',
+          details: 'Everything staff type (ticket titles, notes, names, links) is now checked before it is shown on screen, so it always appears exactly as typed.' },
+        { icon: '📊', title: 'Usage insights',
+          summary: 'HPS Online now counts which sections and resources are used most. It doesn\'t record who opened what.',
+          benefit: 'Helps us improve the parts staff rely on and tidy up the rest.',
+          details: 'Only the names of sections, timetables, Hub resources and documents are counted, not people. This helps decide what to improve, and what can be archived.' },
+        { icon: '✨', title: 'This What\'s New page',
+          summary: 'A simple history of changes to HPS Online, with the date, what changed and why.',
+          benefit: 'Everyone can see what\'s changed, without needing to ask.',
+          details: 'A gold dot appears on "What\'s new" in the top bar when there\'s an update you haven\'t seen yet.' },
+        { icon: '🗓️', title: 'Ready for 2027',
+          summary: 'The daybook and home page now know the 2027 term dates.',
+          benefit: 'Term and week labels stay correct next year.',
+          details: 'Term 1 starts Wednesday 27 January 2027. The Planner\'s term and year views will be updated before Term 1.' }
+      ]
+    }
+  ];
+
+  function whatsNewLatestId() { return CHANGELOG.length ? CHANGELOG[0].id : ''; }
+
+  function whatsNewUpdateDot() {
+    let seen = '';
+    try { seen = localStorage.getItem('hpsWhatsNewSeen') || ''; } catch (e) {}
+    const dot = document.getElementById('whatsnew-dot');
+    if (dot) dot.style.display = seen === whatsNewLatestId() ? 'none' : 'block';
+  }
+
+  function whatsNewRender() {
+    const el = document.getElementById('whatsnew-list');
+    el.innerHTML = CHANGELOG.map(rel => `
+      <div class="wn-release">
+        <div class="wn-release-date">${escHtml(rel.date)}</div>
+        ${rel.items.map(it => `
+          <details class="wn-item">
+            <summary>
+              <span class="wn-icon">${escHtml(it.icon)}</span>
+              <span>
+                <div class="wn-title">${escHtml(it.title)}</div>
+                <div class="wn-summary">${escHtml(it.summary)}</div>
+                <div class="wn-benefit"><strong>Benefit:</strong> ${escHtml(it.benefit)}</div>
+                <div class="wn-more">▸ What changed and why</div>
+              </span>
+            </summary>
+            <div class="wn-details"><h4>What changed and why</h4>${escHtml(it.details)}</div>
+          </details>`).join('')}
+      </div>`).join('');
+    try { localStorage.setItem('hpsWhatsNewSeen', whatsNewLatestId()); } catch (e) {}
+    whatsNewUpdateDot();
+  }
+
+  // ══════════════════════════════════════
+  // DAYBOOK KEY DATES BANNER
+  // ══════════════════════════════════════
+  // Built-in dates come from the Department's 2027 calendar (project doc 2027-school-calendar.md).
+  // kind: 'term' (term starts/ends), 'holiday' (public holiday, no school), 'event'.
+  // Admins can hide any of these, and add school dates, in Admin → Key Dates.
+  // Settings are saved in kiosk_config/key_dates as { hidden: [ids], custom: [{id, start, end, label}] }.
+  // The banner shows: anything on today, multi-day weeks still running, and anything starting
+  // on the next school day ("Tomorrow" / "Monday") or over the weekend.
+  const KEY_DATES = [
+    // ── Term dates ──
+    { start:'2027-01-27', label:'Term 1 starts', kind:'term' },
+    { start:'2027-04-09', label:'Last day of Term 1', kind:'term' },
+    { start:'2027-04-26', label:'Term 2 starts', kind:'term' },
+    { start:'2027-07-02', label:'Last day of Term 2', kind:'term' },
+    { start:'2027-07-19', label:'Term 3 starts', kind:'term' },
+    { start:'2027-09-24', label:'Last day of Term 3', kind:'term' },
+    { start:'2027-10-11', label:'Term 4 starts', kind:'term' },
+    { start:'2027-12-10', label:'Last day of Term 4', kind:'term' },
+    // ── Public holidays on school days ──
+    { start:'2027-01-26', label:'Australia Day — public holiday, no school', kind:'holiday' },
+    { start:'2027-03-08', label:'Adelaide Cup — public holiday, no school', kind:'holiday' },
+    { start:'2027-03-26', label:'Good Friday — public holiday, no school', kind:'holiday' },
+    { start:'2027-03-29', label:'Easter Monday — public holiday, no school', kind:'holiday' },
+    { start:'2027-06-14', label:'King\'s Birthday — public holiday, no school', kind:'holiday' },
+    // ── Term 1 ──
+    { start:'2027-02-11', label:'International Day of Women and Girls in Science' },
+    { start:'2027-02-13', label:'Anniversary of the National Apology' },
+    { start:'2027-02-19', end:'2027-03-21', label:'Adelaide Fringe' },
+    { start:'2027-02-26', end:'2027-03-14', label:'Adelaide Festival' },
+    { start:'2027-03-01', end:'2027-03-25', label:'Year 1 Numeracy Check' },
+    { start:'2027-03-05', label:'Schools Clean Up Day' },
+    { start:'2027-03-08', label:'International Women\'s Day' },
+    { start:'2027-03-10', end:'2027-03-22', label:'NAPLAN' },
+    { start:'2027-03-18', label:'National Closing the Gap Day' },
+    { start:'2027-03-19', label:'National Ride2School Day' },
+    { start:'2027-04-02', label:'World Autism Awareness Day' },
+    { start:'2027-04-04', label:'Daylight saving ends (clocks back 1 hour)' },
+    // ── Term 2 ──
+    { start:'2027-05-10', end:'2027-05-16', label:'National Careers Week' },
+    { start:'2027-05-12', end:'2027-05-22', label:'DreamBIG Children\'s Festival' },
+    { start:'2027-05-17', label:'IDAHOBIT' },
+    { start:'2027-05-17', end:'2027-05-23', label:'National Volunteer Week' },
+    { start:'2027-05-21', label:'National Walk Safely to School Day' },
+    { start:'2027-05-26', label:'National Sorry Day' },
+    { start:'2027-05-27', label:'Public Education Day' },
+    { start:'2027-05-27', end:'2027-06-03', label:'National Reconciliation Week' },
+    { start:'2027-06-05', label:'World Environment Day' },
+    { start:'2027-06-20', end:'2027-06-26', label:'Refugee Week' },
+    // ── Term 3 ──
+    { start:'2027-07-04', end:'2027-07-11', label:'NAIDOC Week' },
+    { start:'2027-07-28', label:'OSHC Educators\' Day' },
+    { start:'2027-08-02', end:'2027-08-27', label:'Phonics Screening Check' },
+    { start:'2027-08-04', label:'National Aboriginal and Torres Strait Islander Children\'s Day' },
+    { start:'2027-08-06', label:'Principals\' Day' },
+    { start:'2027-08-09', end:'2027-08-15', label:'National Youth Volunteer Week' },
+    { start:'2027-08-14', end:'2027-08-22', label:'National Science Week' },
+    { start:'2027-08-16', end:'2027-08-20', label:'Bullying No Way: National Week of Action' },
+    { start:'2027-08-21', end:'2027-08-27', label:'Children\'s Book Week' },
+    { start:'2027-08-23', end:'2027-08-29', label:'National Skills Week' },
+    { start:'2027-08-27', label:'Wear it Purple Day' },
+    { start:'2027-08-30', end:'2027-09-03', label:'SSO Week' },
+    { start:'2027-09-01', label:'Early Childhood Educators\' Day' },
+    { start:'2027-09-01', label:'Indigenous Literacy Day' },
+    { start:'2027-09-04', end:'2027-09-12', label:'Royal Adelaide Show' },
+    { start:'2027-09-05', end:'2027-09-11', label:'National Child Protection Week' },
+    { start:'2027-09-08', label:'International Literacy Day' },
+    { start:'2027-09-09', label:'National R U OK? Day' },
+    { start:'2027-09-15', end:'2027-09-24', label:'Primary Schools\' Music Festival' },
+    { start:'2027-09-21', label:'International Day of Peace' },
+    // ── Term 4 ──
+    { start:'2027-10-03', label:'Daylight saving starts (clocks forward 1 hour)' },
+    { start:'2027-10-29', label:'World Teachers\' Day' },
+    { start:'2027-11-11', label:'Remembrance Day' },
+    { start:'2027-11-25', label:'White Ribbon Day' },
+    { start:'2027-12-03', label:'International Day of People with Disability' }
+  ].map(d => ({ ...d, end: d.end || d.start, kind: d.kind || 'event',
+                id: d.start + '-' + d.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) }));
+
+  let _keyDatesConfig = null;   // { hidden: [], custom: [] }
+
+  async function keyDatesLoadConfig(force) {
+    if (_keyDatesConfig && !force) return _keyDatesConfig;
+    try {
+      const snap = await getDoc(doc(db, 'kiosk_config', 'key_dates'));
+      const d = snap.exists() ? snap.data() : {};
+      _keyDatesConfig = { hidden: d.hidden || [], custom: d.custom || [] };
+    } catch (e) { _keyDatesConfig = { hidden: [], custom: [] }; }
+    return _keyDatesConfig;
+  }
+
+  function keyDatesAll(cfg) {
+    const custom = (cfg.custom || []).map(c => ({ ...c, end: c.end || c.start, kind: 'school' }));
+    return [...KEY_DATES.filter(d => !(cfg.hidden || []).includes(d.id)), ...custom];
+  }
+
+  function kdShort(iso) {
+    return new Date(iso + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  }
+
+  function kdRange(d) {
+    if (d.start === d.end) return '';
+    const a = new Date(d.start + 'T00:00:00'), b = new Date(d.end + 'T00:00:00');
+    return a.getMonth() === b.getMonth()
+      ? `${a.getDate()}–${kdShort(d.end)}`
+      : `${kdShort(d.start)} – ${kdShort(d.end)}`;
+  }
+
+  async function keyDatesRenderBanner(key) {
+    const el = document.getElementById('daybook-keydates');
+    if (!el) return;
+    const cfg = await keyDatesLoadConfig();
+    if (daybookDateKey(daybookCurrentDate) !== key) return;   // user has moved to another day meanwhile
+    const all = keyDatesAll(cfg);
+
+    // Next school day (skips the weekend) and anything over the weekend in between
+    const d = new Date(key + 'T00:00:00');
+    const next = new Date(d);
+    do { next.setDate(next.getDate() + 1); } while (next.getDay() === 0 || next.getDay() === 6);
+    const nextKey = daybookDateKey(next);
+    const nextLabel = (next - d) / 86400000 === 1 ? 'Tomorrow'
+                    : next.toLocaleDateString('en-AU', { weekday: 'long' });
+
+    const today   = all.filter(x => x.start <= key && x.end >= key);
+    const todayOnly = today.filter(x => x.start === x.end || x.start === key);
+    const running = today.filter(x => x.start !== x.end && x.start !== key);
+    const weekend = all.filter(x => x.start > key && x.start < nextKey);
+    const upcoming = all.filter(x => x.start === nextKey);
+
+    const line = (when, items, cls) => !items.length ? '' : `
+      <div class="kd-line ${cls}">
+        <span class="kd-when">${escHtml(when)}</span>
+        <span class="kd-items">${items.map(x =>
+          `<span>${escHtml(x.label)}${kdRange(x) ? ` <span class="kd-range">(${escHtml(kdRange(x))})</span>` : ''}</span>`).join('')}</span>
+      </div>`;
+    const cls = items => items.some(x => x.kind === 'holiday') ? 'kd-holiday' : items.some(x => x.kind === 'term') ? 'kd-term' : '';
+
+    el.innerHTML =
+      line('📌 Today', todayOnly, cls(todayOnly)) +
+      line('🗓️ On now', running, '') +
+      line('🎉 This weekend', weekend, cls(weekend)) +
+      line('⏭️ ' + nextLabel, upcoming, cls(upcoming));
+  }
+
+  // ── Admin card ──
+  async function keyDatesAdminLoad() {
+    const cfg = await keyDatesLoadConfig(true);
+    const hidden = new Set(cfg.hidden || []);
+    document.getElementById('kd-builtin-list').innerHTML = KEY_DATES.map(d => `
+      <label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0;cursor:pointer;color:var(--navy)">
+        <input type="checkbox" class="kd-show" data-id="${escHtml(d.id)}" ${hidden.has(d.id) ? '' : 'checked'} style="margin-top:3px">
+        <span><span style="color:var(--subtext);display:inline-block;min-width:92px">${escHtml(kdShort(d.start))}${d.end !== d.start ? '–' + escHtml(kdShort(d.end)) : ''}</span> ${escHtml(d.label)}</span>
+      </label>`).join('');
+    keyDatesRenderCustom();
+  }
+
+  function keyDatesRenderCustom() {
+    const list = (_keyDatesConfig.custom || []).slice().sort((a, b) => a.start.localeCompare(b.start));
+    document.getElementById('kd-custom-list').innerHTML = list.length ? list.map(c => `
+      <div style="display:flex;gap:10px;align-items:center;background:var(--gray1);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--navy)">
+        <span style="color:var(--subtext);min-width:120px">${escHtml(kdShort(c.start))}${c.end && c.end !== c.start ? ' – ' + escHtml(kdShort(c.end)) : ''}</span>
+        <span style="flex:1;font-weight:600">${escHtml(c.label)}</span>
+        <button onclick="keyDatesRemoveCustom('${jsq(c.id)}')" style="background:none;border:none;cursor:pointer;color:var(--red)" title="Remove">✕</button>
+      </div>`).join('') : '<div style="font-size:12px;color:var(--subtext)">No school dates added yet.</div>';
+  }
+
+  function keyDatesAddCustom() {
+    const start = document.getElementById('kd-new-start').value;
+    let end = document.getElementById('kd-new-end').value;
+    const label = document.getElementById('kd-new-label').value.trim();
+    if (!start || !label) { showToast('Add a date and a description.', 'error'); return; }
+    if (end && end < start) { showToast('The last day is before the first day.', 'error'); return; }
+    if (end === start) end = '';
+    _keyDatesConfig.custom = [...(_keyDatesConfig.custom || []),
+      { id: 'c' + Date.now().toString(36), start, end, label }];
+    document.getElementById('kd-new-start').value = '';
+    document.getElementById('kd-new-end').value = '';
+    document.getElementById('kd-new-label').value = '';
+    keyDatesRenderCustom();
+    showToast('Added — click Save to keep it.', 'success');
+  }
+
+  function keyDatesRemoveCustom(id) {
+    _keyDatesConfig.custom = (_keyDatesConfig.custom || []).filter(c => c.id !== id);
+    keyDatesRenderCustom();
+  }
+
+  async function keyDatesSave() {
+    const msg = document.getElementById('kd-msg');
+    const hidden = [...document.querySelectorAll('#kd-builtin-list .kd-show')].filter(cb => !cb.checked).map(cb => cb.dataset.id);
+    try {
+      await setDoc(doc(db, 'kiosk_config', 'key_dates'), {
+        hidden, custom: _keyDatesConfig.custom || [], updatedAt: serverTimestamp(), updatedBy: currentStaffName
+      });
+      _keyDatesConfig.hidden = hidden;
+      msg.textContent = '✅ Saved!'; msg.style.color = 'var(--green)'; msg.style.display = 'block';
+      setTimeout(() => msg.style.display = 'none', 3000);
+    } catch (e) {
+      msg.textContent = '❌ Error: ' + e.message; msg.style.color = 'var(--red)'; msg.style.display = 'block';
+    }
+  }
+
+  window._keyDatesAddCustomModule    = keyDatesAddCustom;
+  window._keyDatesRemoveCustomModule = keyDatesRemoveCustom;
+  window._keyDatesSaveModule         = keyDatesSave;
 
   // ══════════════════════════════════════
   // LEAVE REQUESTS — Stage 1 (form, notification email, my requests)
@@ -13964,6 +14328,9 @@ const firebaseConfig = {
   function leaveConfirmDecision()      { if (window._leaveConfirmDecisionModule) window._leaveConfirmDecisionModule(); }
   function setTimetableName(e, n, c)   { if (window._setTimetableNameModule) window._setTimetableNameModule(e, n, c); }
   function leaveDelete(id)             { if (window._leaveDeleteModule) window._leaveDeleteModule(id); }
+  function keyDatesAddCustom()         { if (window._keyDatesAddCustomModule) window._keyDatesAddCustomModule(); }
+  function keyDatesRemoveCustom(id)    { if (window._keyDatesRemoveCustomModule) window._keyDatesRemoveCustomModule(id); }
+  function keyDatesSave()              { if (window._keyDatesSaveModule) window._keyDatesSaveModule(); }
   function suggestFilter(f)               { if (window.suggestFilter)               window.suggestFilter(f); }
   function suggestSubmit()                { if (window.suggestSubmit)               window.suggestSubmit(); }
   function suggestSaveComment(id)         { if (window.suggestSaveComment)          window.suggestSaveComment(id); }

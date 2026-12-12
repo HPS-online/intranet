@@ -4814,18 +4814,16 @@
         <button class="btn btn-gold" onclick="openAddUserModal()">+ Add Staff Account</button>
       </div>
 
-      <!-- ── ADMIN JUMP NAV ── -->
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
-        <a href="#admin-kiosk"     class="tt-tab" style="text-decoration:none">📺 Kiosk</a>
-        <a href="#admin-bulletin"  class="tt-tab" style="text-decoration:none">📰 Bulletin</a>
-        <a href="#admin-clubs"     class="tt-tab" style="text-decoration:none">🎯 Clubs</a>
-        <a href="#admin-ensembles" class="tt-tab" style="text-decoration:none">🎵 Ensembles</a>
-        <a href="#admin-nit"       class="tt-tab" style="text-decoration:none">💰 NIT</a>
-        <a href="#admin-routing"   class="tt-tab" style="text-decoration:none">🎫 Ticket Routing</a>
-        <a href="#admin-leave"     class="tt-tab" style="text-decoration:none">🏖️ Leave</a>
-        <a href="#admin-keydates"  class="tt-tab" style="text-decoration:none">📅 Key Dates</a>
-        <!-- SP admin nav hidden - managed via timetable view -->
-        <a href="#admin-users"     class="tt-tab" style="text-decoration:none">👥 Users</a>
+      <!-- ── ADMIN TABS (Dec 2026) — only one group of sections shows at a time.
+           Which sections belong to which tab is set in ADMIN_TABS in the script.
+           (Replaced the old jump links: #admin-kiosk, #admin-bulletin, #admin-clubs, #admin-ensembles,
+            #admin-nit, #admin-routing, #admin-leave, #admin-keydates, #admin-users.) ── -->
+      <div id="admin-tab-bar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
+        <button class="tt-tab admin-tab" data-tab="staff"         onclick="adminShowTab('staff')">👥 Staff</button>
+        <button class="tt-tab admin-tab" data-tab="displays"      onclick="adminShowTab('displays')">📺 Home &amp; Kiosk</button>
+        <button class="tt-tab admin-tab" data-tab="nit"           onclick="adminShowTab('nit')">💰 NIT</button>
+        <button class="tt-tab admin-tab" data-tab="notifications" onclick="adminShowTab('notifications')">📧 Notifications</button>
+        <button class="tt-tab admin-tab" data-tab="keydates"      onclick="adminShowTab('keydates')">📅 Key Dates</button>
       </div>
 
       <!-- ── KIOSK CONFIGURATOR ── -->
@@ -5047,7 +5045,7 @@
           <button class="btn btn-sm btn-outline" onclick="keyDatesAddCustom()">+ Add</button>
         </div>
         <div style="font-size:13px;font-weight:700;color:var(--navy);margin:0 0 8px">Department calendar 2027</div>
-        <div id="kd-builtin-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 16px;font-size:13px"></div>
+        <div id="kd-builtin-list"></div>
         <div id="kd-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
       </div>
 
@@ -5069,7 +5067,7 @@
         </table>
       </div>
 
-      <div style="margin-top:28px;background:var(--gray1);border-radius:var(--radius);padding:18px 20px;font-size:13px;color:var(--subtext);line-height:1.7">
+      <div id="admin-users-help" style="margin-top:28px;background:var(--gray1);border-radius:var(--radius);padding:18px 20px;font-size:13px;color:var(--subtext);line-height:1.7">
         <strong style="color:var(--navy)">How accounts work:</strong><br>
         When you add a staff member here, they receive a password reset email from Firebase and can set their own password.
         Only accounts listed here can sign in — anyone else is automatically rejected, even if they have an <code>@schools.sa.edu.au</code> address.<br><br>
@@ -8000,7 +7998,7 @@ const firebaseConfig = {
       ) b.classList.add('active');
     });
     if (view === 'tickets')  { renderDashboard(); renderAllTickets(allTickets); setupReportDropdowns(); applyFilters(); }
-    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
+    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
     if (view === 'naplan' && !_npInited) { _npInited = true; npInitDashboard(); }
     if (view === 'meetings') meetingsInit();
     if (view === 'leadershipMeetings') lmInit();
@@ -9612,6 +9610,10 @@ const firebaseConfig = {
           summary: 'Hub items now sort by name (Week 2 comes before Week 10), and old sections such as past bulletins can be archived out of the way.',
           benefit: 'Easier to find what you need.',
           details: 'Archived sections sit at the bottom of their area as a single line. Click to open them — nothing has been deleted.' },
+        { icon: '🗂️', title: 'Tidier Admin page (admins)',
+          summary: 'The Admin page is now split into tabs — Staff, Home & Kiosk, NIT, Notifications and Key Dates — instead of one long scroll.',
+          benefit: 'Admins can find the setting they need straight away.',
+          details: 'Each tab shows only its own settings. Nothing has been removed — everything that was on the long page is in one of the tabs.' },
         { icon: '🛠️', title: 'Behind-the-scenes fixes',
           summary: 'Text you type is handled more safely across the site. Names with apostrophes (like O\'Brien) now work in the staff search, and planner events with apostrophes open properly.',
           benefit: 'Fewer glitches.',
@@ -9824,11 +9826,36 @@ const firebaseConfig = {
   async function keyDatesAdminLoad() {
     const cfg = await keyDatesLoadConfig(true);
     const hidden = new Set(cfg.hidden || []);
-    document.getElementById('kd-builtin-list').innerHTML = KEY_DATES.map(d => `
-      <label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0;cursor:pointer;color:var(--navy)">
-        <input type="checkbox" class="kd-show" data-id="${escHtml(d.id)}" ${hidden.has(d.id) ? '' : 'checked'} style="margin-top:3px">
-        <span><span style="color:var(--subtext);display:inline-block;min-width:92px">${escHtml(kdShort(d.start))}${d.end !== d.start ? '–' + escHtml(kdShort(d.end)) : ''}</span> ${escHtml(d.label)}</span>
-      </label>`).join('');
+    // Grouped by term (holiday dates go with the term before them), each group collapsible
+    const groups = [
+      { name: 'Term 1', note: '27 Jan – 9 Apr', until: '2027-04-26' },
+      { name: 'Term 2', note: '26 Apr – 2 Jul', until: '2027-07-19' },
+      { name: 'Term 3', note: '19 Jul – 24 Sep', until: '2027-10-11' },
+      { name: 'Term 4', note: '11 Oct – 10 Dec', until: '9999-12-31' }
+    ];
+    const sorted = KEY_DATES.slice().sort((a, b) => a.start.localeCompare(b.start) || a.label.localeCompare(b.label));
+    let from = '';
+    document.getElementById('kd-builtin-list').innerHTML = groups.map((g, gi) => {
+      const items = sorted.filter(d => d.start >= from && d.start < g.until);
+      from = g.until;
+      const shown = items.filter(d => !hidden.has(d.id)).length;
+      return `
+        <details class="kd-group" ${gi === 0 ? 'open' : ''} style="border:1px solid var(--gray2);border-radius:8px;margin-bottom:8px;background:#fff">
+          <summary style="cursor:pointer;padding:10px 14px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--navy)">
+            <span style="flex:1">${g.name} <span style="font-weight:400;color:var(--subtext);font-size:12px">${g.note} · ${shown} of ${items.length} shown</span></span>
+            <button type="button" class="btn btn-sm btn-outline" style="font-size:11px" onclick="event.preventDefault();keyDatesTickGroup(this,true)">All</button>
+            <button type="button" class="btn btn-sm btn-outline" style="font-size:11px" onclick="event.preventDefault();keyDatesTickGroup(this,false)">None</button>
+          </summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:2px 24px;padding:4px 14px 12px">
+            ${items.map(d => `
+              <label style="display:grid;grid-template-columns:20px 118px 1fr;gap:8px;align-items:start;padding:4px 0;cursor:pointer;color:var(--navy);font-size:13px;line-height:1.4">
+                <input type="checkbox" class="kd-show" data-id="${escHtml(d.id)}" ${hidden.has(d.id) ? '' : 'checked'} style="margin-top:2px">
+                <span style="color:var(--subtext);white-space:nowrap">${escHtml(d.start === d.end ? kdShort(d.start) : kdRange(d))}</span>
+                <span style="${d.kind === 'holiday' ? 'color:#991b1b;' : d.kind === 'term' ? 'font-weight:700;' : ''}">${escHtml(d.label)}</span>
+              </label>`).join('')}
+          </div>
+        </details>`;
+    }).join('');
     keyDatesRenderCustom();
   }
 
@@ -9877,6 +9904,36 @@ const firebaseConfig = {
       msg.textContent = '❌ Error: ' + e.message; msg.style.color = 'var(--red)'; msg.style.display = 'block';
     }
   }
+
+  // Tick or untick every date in one term group
+  function keyDatesTickGroup(btn, on) {
+    btn.closest('details').querySelectorAll('.kd-show').forEach(cb => { cb.checked = on; });
+  }
+  window._keyDatesTickGroupModule = keyDatesTickGroup;
+
+  // ══════════════════════════════════════
+  // ADMIN TABS — which sections show on each tab
+  // ══════════════════════════════════════
+  // To add a new admin section: give it an id and add that id to one of these lists.
+  const ADMIN_TABS = {
+    staff:         ['admin-users', 'admin-users-help'],
+    displays:      ['admin-kiosk', 'admin-bulletin', 'admin-clubs', 'admin-ensembles'],
+    nit:           ['admin-nit'],
+    notifications: ['admin-routing', 'admin-leave'],
+    keydates:      ['admin-keydates']
+  };
+  let _adminTab = 'staff';
+
+  function adminShowTab(tab) {
+    if (!ADMIN_TABS[tab]) tab = 'staff';
+    _adminTab = tab;
+    Object.entries(ADMIN_TABS).forEach(([t, ids]) => ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = t === tab ? '' : 'none';
+    }));
+    document.querySelectorAll('#admin-tab-bar .admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  }
+  window._adminShowTabModule = adminShowTab;
 
   window._keyDatesAddCustomModule    = keyDatesAddCustom;
   window._keyDatesRemoveCustomModule = keyDatesRemoveCustom;
@@ -14348,6 +14405,8 @@ const firebaseConfig = {
   function keyDatesAddCustom()         { if (window._keyDatesAddCustomModule) window._keyDatesAddCustomModule(); }
   function keyDatesRemoveCustom(id)    { if (window._keyDatesRemoveCustomModule) window._keyDatesRemoveCustomModule(id); }
   function keyDatesSave()              { if (window._keyDatesSaveModule) window._keyDatesSaveModule(); }
+  function keyDatesTickGroup(b, on)    { if (window._keyDatesTickGroupModule) window._keyDatesTickGroupModule(b, on); }
+  function adminShowTab(t)             { if (window._adminShowTabModule) window._adminShowTabModule(t); }
   function suggestFilter(f)               { if (window.suggestFilter)               window.suggestFilter(f); }
   function suggestSubmit()                { if (window.suggestSubmit)               window.suggestSubmit(); }
   function suggestSaveComment(id)         { if (window.suggestSaveComment)          window.suggestSaveComment(id); }

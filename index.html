@@ -5644,6 +5644,44 @@
 </div>
 
 <!-- ADD USER MODAL -->
+<!-- ── LEAVE: approve / decline ── -->
+<div class="modal-overlay" id="leave-decision-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="leave-dec-title">Approve Leave</h3>
+      <button class="modal-close" onclick="closeModal('leave-decision-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="new-ticket-form">
+        <div id="leave-dec-summary" style="background:var(--gray1);border-radius:8px;padding:12px 14px;font-size:14px;color:var(--navy);line-height:1.5"></div>
+        <div id="leave-dec-approve-fields" style="display:flex;flex-direction:column;gap:14px">
+          <div class="form-group">
+            <label>Daybook code</label>
+            <select id="leave-dec-code"></select>
+          </div>
+          <div class="form-group">
+            <label>Covered by (TRT) — optional</label>
+            <input type="text" id="leave-dec-trt" placeholder="e.g. Sam Jones" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label id="leave-dec-note-label">Note to the staff member — optional</label>
+          <textarea id="leave-dec-note" rows="3" style="resize:vertical"></textarea>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--navy);cursor:pointer">
+          <input type="checkbox" id="leave-dec-email" checked>
+          <span id="leave-dec-email-label">Email them to let them know</span>
+        </label>
+        <div id="leave-dec-error" style="display:none" class="error-msg"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('leave-decision-modal')">Cancel</button>
+      <button class="btn btn-gold" id="leave-dec-btn" onclick="leaveConfirmDecision()">Approve</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="add-user-modal">
   <div class="modal">
     <div class="modal-header">
@@ -9641,8 +9679,15 @@ const firebaseConfig = {
       const details = [
         r.pdDetails ? `<div><strong>PD:</strong> ${escHtml(r.pdDetails)}</div>` : '',
         r.note ? `<div>${escHtml(r.note)}</div>` : '',
+        r.trtName ? `<div style="color:var(--navy)"><strong>Covered by:</strong> ${escHtml(r.trtName)}</div>` : '',
+        opts.showName && r.approvedCode ? `<div style="color:var(--navy)"><strong>Daybook:</strong> ${escHtml(r.approvedCode)}</div>` : '',
         r.approverNote ? `<div style="color:var(--navy)"><strong>Leadership:</strong> ${escHtml(r.approverNote)}</div>` : ''
       ].join('') || '<span style="color:var(--subtext)">—</span>';
+      const decideBtns = opts.canDecide && r.status === 'pending'
+        ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+             <button class="btn btn-sm" style="font-size:12px;background:#22c55e;color:#fff;border:none" onclick="leaveOpenDecision('${jsq(r.id)}','approve')">✓ Approve</button>
+             <button class="btn btn-sm btn-outline" style="font-size:12px;color:var(--red);border-color:var(--red)" onclick="leaveOpenDecision('${jsq(r.id)}','decline')">Decline</button>
+           </div>` : '';
       const cancelBtn = opts.canCancel && r.status === 'pending'
         ? `<div style="margin-top:8px"><button class="btn btn-sm btn-outline" style="font-size:12px" onclick="leaveCancel('${jsq(r.id)}')">Cancel</button></div>` : '';
       return `
@@ -9653,7 +9698,7 @@ const firebaseConfig = {
           <td>${escHtml(r.trtPreference || '—')}</td>
           <td style="font-size:13px;max-width:320px">${details}</td>
           <td style="white-space:nowrap">${escHtml(created)}</td>
-          <td>${leaveStatusBadge(r.status)}${cancelBtn}</td>
+          <td>${leaveStatusBadge(r.status)}${cancelBtn}${decideBtns}</td>
         </tr>`;
     }).join('');
     return `
@@ -9689,10 +9734,12 @@ const firebaseConfig = {
     try {
       const snap = await getDocs(query(collection(db, 'leave_requests'), orderBy('createdAt', 'desc'), limit(100)));
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      _leaveAll = {};
+      list.forEach(r => { _leaveAll[r.id] = r; });
       // Pending first, then everything else newest first
       list.sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
       el.innerHTML = list.length
-        ? leaveRenderTable(list, { showName: true })
+        ? leaveRenderTable(list, { showName: true, canDecide: true })
         : '<div class="db-empty" style="padding:20px">No leave requests yet.</div>';
     } catch (e) {
       el.innerHTML = `<div class="db-empty">Could not load requests: ${escHtml(e.message)}</div>`;
@@ -9743,6 +9790,100 @@ const firebaseConfig = {
     }
   }
 
+  // ── Stage 2: approve / decline ──
+  const LEAVE_CODES = ['Sick', 'Special', 'UPL', 'RL', 'LSL', 'PD', 'Release', 'DIL', 'Excursion', 'Camp', 'SAPSASA', 'Other'];
+  let _leaveAll = {};          // id → request, filled by leaveLoadAll()
+  let _leaveDecision = null;   // { id, mode: 'approve' | 'decline' }
+
+  function leaveOpenDecision(id, mode) {
+    const r = _leaveAll[id];
+    if (!r) return;
+    _leaveDecision = { id, mode };
+    const approving = mode === 'approve';
+    const first = (r.name || '').split(' ')[0] || 'them';
+    document.getElementById('leave-dec-title').textContent = approving ? 'Approve Leave' : 'Decline Leave';
+    document.getElementById('leave-dec-summary').innerHTML =
+      `<div style="font-weight:700">${escHtml(r.name)} · ${escHtml(r.type)}</div>
+       <div style="margin-top:8px">${leaveDateChips(r.dates)}</div>
+       ${r.trtPreference ? `<div style="font-size:12px;color:var(--subtext);margin-top:8px">TRT preference: ${escHtml(r.trtPreference)}</div>` : ''}
+       ${r.pdDetails ? `<div style="font-size:12px;color:var(--subtext);margin-top:4px">PD: ${escHtml(r.pdDetails)}</div>` : ''}
+       ${r.note ? `<div style="font-size:12px;color:var(--subtext);margin-top:4px">Note: ${escHtml(r.note)}</div>` : ''}`;
+    document.getElementById('leave-dec-approve-fields').style.display = approving ? 'flex' : 'none';
+    const sel = document.getElementById('leave-dec-code');
+    sel.innerHTML = LEAVE_CODES.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+    sel.value = LEAVE_CODES.includes(r.code) ? r.code : 'Other';
+    document.getElementById('leave-dec-trt').value = r.trtPreference || '';
+    document.getElementById('leave-dec-note').value = '';
+    document.getElementById('leave-dec-note-label').textContent = approving ? `Note to ${first} — optional` : `Reason for ${first} — optional`;
+    document.getElementById('leave-dec-email').checked = true;
+    document.getElementById('leave-dec-email-label').textContent = `Email ${first} to let them know`;
+    const btn = document.getElementById('leave-dec-btn');
+    btn.textContent = approving ? '✓ Approve' : 'Decline';
+    btn.className = approving ? 'btn btn-gold' : 'btn btn-danger';
+    btn.disabled = false;
+    hideEl('leave-dec-error');
+    openModal('leave-decision-modal');
+  }
+
+  async function leaveConfirmDecision() {
+    if (!_leaveDecision) return;
+    const { id, mode } = _leaveDecision;
+    const r = _leaveAll[id];
+    const approving = mode === 'approve';
+    const code = document.getElementById('leave-dec-code').value;
+    const trt  = document.getElementById('leave-dec-trt').value.trim();
+    const note = document.getElementById('leave-dec-note').value.trim();
+    const sendEmail = document.getElementById('leave-dec-email').checked;
+    const btn = document.getElementById('leave-dec-btn');
+    btn.disabled = true;
+    try {
+      const update = {
+        status: approving ? 'approved' : 'declined',
+        approverNote: note,
+        decidedBy: currentStaffName,
+        decidedByEmail: currentUser.email.toLowerCase(),
+        decidedAt: serverTimestamp()
+      };
+      if (approving) { update.approvedCode = code; update.trtName = trt; }
+      await updateDoc(doc(db, 'leave_requests', id), update);
+
+      let emailed = false;
+      if (sendEmail && typeof emailjs !== 'undefined') {
+        const first = (r.name || '').split(' ')[0] || r.name;
+        const lines = [
+          `Your ${r.type.toLowerCase()} request has been ${approving ? 'approved' : 'declined'}.`,
+          '',
+          'Date(s):',
+          ...leaveDatesText(r.dates).map(t => '  • ' + t)
+        ];
+        if (approving && trt) lines.push('', `Your class will be covered by ${trt}.`);
+        if (note) lines.push('', `${approving ? 'Note' : 'Reason'}: ${note}`);
+        if (approving) lines.push('', 'Reminder: please make sure your leave is also applied for in EIK.');
+        lines.push('', `— ${currentStaffName}`);
+        try {
+          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_name: first, to_email: r.email, from_name: 'HPS Online',
+            subject: `Leave ${approving ? 'approved' : 'declined'}: ${r.type}, ${leaveFormatDate(r.dates[0].date)}${r.dates.length > 1 ? ` (+${r.dates.length - 1} more)` : ''}`,
+            message: lines.join('\n')
+          }, EMAILJS_PUBLIC_KEY);
+          emailed = true;
+        } catch (e) { console.warn('Leave decision email failed:', e); }
+      }
+
+      closeModal('leave-decision-modal');
+      showToast(`${approving ? 'Approved' : 'Declined'}${sendEmail ? (emailed ? ' and emailed.' : ' — but the email did not send.') : '.'}`,
+                sendEmail && !emailed ? 'error' : 'success');
+      leaveLoadAll();
+      leaveLoadMine();
+    } catch (e) {
+      console.error('Leave decision failed:', e);
+      showAuthError('leave-dec-error', 'Could not save: ' + (e.code || e.message));
+      btn.disabled = false;
+    }
+  }
+
+  window._leaveOpenDecisionModule    = leaveOpenDecision;
+  window._leaveConfirmDecisionModule = leaveConfirmDecision;
   window._leaveTypeChangedModule  = leaveTypeChanged;
   window._leaveAddDateModule      = leaveAddDate;
   window._leaveSubmitModule       = leaveSubmit;
@@ -13508,6 +13649,8 @@ const firebaseConfig = {
   function leaveSubmit()        { if (window._leaveSubmitModule)       window._leaveSubmitModule(); }
   function leaveCancel(id)      { if (window._leaveCancelModule)       window._leaveCancelModule(id); }
   function leaveSettingsSave()  { if (window._leaveSettingsSaveModule) window._leaveSettingsSaveModule(); }
+  function leaveOpenDecision(id, mode) { if (window._leaveOpenDecisionModule) window._leaveOpenDecisionModule(id, mode); }
+  function leaveConfirmDecision()      { if (window._leaveConfirmDecisionModule) window._leaveConfirmDecisionModule(); }
   function suggestFilter(f)               { if (window.suggestFilter)               window.suggestFilter(f); }
   function suggestSubmit()                { if (window.suggestSubmit)               window.suggestSubmit(); }
   function suggestSaveComment(id)         { if (window.suggestSaveComment)          window.suggestSaveComment(id); }

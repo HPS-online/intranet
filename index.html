@@ -646,6 +646,7 @@
 
     /* ── What's new ── */
     #whatsnew-btn { position: relative; background: rgba(245,172,28,0.12); color: #f5ac1c; border: 1px solid rgba(245,172,28,0.35); margin-right: 10px; }
+    #whatsnew-btn.wn-seen { background: transparent; color: #fff; border-color: rgba(255,255,255,0.3); }
     .whatsnew-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; background: #f5ac1c; border-radius: 50%; border: 2px solid var(--navy); display: none; }
     .wn-release { margin-bottom: 28px; }
     .wn-release-date { font-size: 13px; font-weight: 800; color: var(--subtext); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
@@ -2545,7 +2546,7 @@
     <button class="nav-btn" onclick="showView('meetings');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📝 Meetings</button>
     <button class="nav-btn" onclick="showView('hub');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏫 Highbury Hub</button>
     <button class="nav-btn" onclick="showView('suggest');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">💡 Suggest an Edit</button>
-    <button class="nav-btn" onclick="showView('whatsnew');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">✨ What's new</button>
+    <button class="nav-btn" id="mobile-whatsnew-btn" onclick="showView('whatsnew');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">✨ What's new</button>
     <button class="nav-btn" id="mobile-nav-leadership" onclick="showView('leadershipMeetings');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px;color:#f5ac1c">Leadership Minutes</button>
     <button class="nav-btn admin-only" id="mobile-nav-admin" onclick="showView('admin');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px;color:#f5ac1c">⚙️ Admin</button>
     <div style="margin-top:auto;padding:16px 20px;border-top:1px solid rgba(255,255,255,0.1)">
@@ -2579,7 +2580,7 @@
       </nav>
     </div>
     <div class="topbar-right">
-      <button class="btn btn-sm" id="whatsnew-btn" onclick="showView('whatsnew')" title="See what's changed on HPS Online">✨ What's new<span class="whatsnew-dot" id="whatsnew-dot"></span></button>
+      <button class="btn btn-sm" id="whatsnew-btn" onclick="showView('whatsnew')" title="See what's changed on HPS Online"><span id="whatsnew-label">✨ What's new</span><span class="whatsnew-dot" id="whatsnew-dot"></span></button>
       <span class="user-chip">Signed in as <strong id="topbar-name">—</strong></span>
       <button class="btn btn-outline btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.3)" id="sign-out-btn">Sign Out</button>
     </div>
@@ -5448,7 +5449,7 @@
     <!-- ══ WHAT'S NEW (update history — entries live in CHANGELOG in the script) ══ -->
     <div id="view-whatsnew" class="view">
       <div class="page-header">
-        <h2>What's New</h2>
+        <h2>Site Updates</h2>
         <p>Changes to HPS Online, newest first. Click any update to see what changed and why.</p>
       </div>
       <div id="whatsnew-list"></div>
@@ -9615,10 +9616,10 @@ const firebaseConfig = {
           summary: 'HPS Online now counts which sections and resources are used most. It doesn\'t record who opened what.',
           benefit: 'Helps us improve the parts staff rely on and tidy up the rest.',
           details: 'Only the names of sections, timetables, Hub resources and documents are counted, not people. This helps decide what to improve, and what can be archived.' },
-        { icon: '✨', title: 'This What\'s New page',
+        { icon: '✨', title: 'This Site Updates page',
           summary: 'A simple history of changes to HPS Online, with the date, what changed and why.',
           benefit: 'Everyone can see what\'s changed, without needing to ask.',
-          details: 'A gold dot appears on "What\'s new" in the top bar when there\'s an update you haven\'t seen yet.' },
+          details: 'When there\'s an update you haven\'t seen yet, the button in the top bar turns gold and says "✨ What\'s new". Once you\'ve read it, it goes back to a plain "Site updates" button, so you can look back at any time.' },
         { icon: '🗓️', title: 'Ready for 2027',
           summary: 'The daybook and home page now know the 2027 term dates.',
           benefit: 'Term and week labels stay correct next year.',
@@ -9632,8 +9633,16 @@ const firebaseConfig = {
   function whatsNewUpdateDot() {
     let seen = '';
     try { seen = localStorage.getItem('hpsWhatsNewSeen') || ''; } catch (e) {}
+    // Unread update → gold "✨ What's new" with a dot. Once read → plain white "Site updates".
+    const isNew = seen !== whatsNewLatestId();
     const dot = document.getElementById('whatsnew-dot');
-    if (dot) dot.style.display = seen === whatsNewLatestId() ? 'none' : 'block';
+    const btn = document.getElementById('whatsnew-btn');
+    const label = document.getElementById('whatsnew-label');
+    const mobile = document.getElementById('mobile-whatsnew-btn');
+    if (dot) dot.style.display = isNew ? 'block' : 'none';
+    if (btn) btn.classList.toggle('wn-seen', !isNew);
+    if (label) label.textContent = isNew ? "✨ What's new" : 'Site updates';
+    if (mobile) mobile.textContent = isNew ? "✨ What's new" : '📋 Site updates';
   }
 
   function whatsNewRender() {

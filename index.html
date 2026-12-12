@@ -6146,6 +6146,7 @@ const firebaseConfig = {
   let currentIsAdmin  = false;
   let currentIsLeadershipMember = false;
   let currentStaffName = '';   // name from the staff list, e.g. "Tonya Smith"
+  let currentWhatsNewSeen = ''; // latest Site Updates release this person has read (saved on their staff record)
 
   let allTickets      = [];
 
@@ -7655,6 +7656,7 @@ const firebaseConfig = {
     currentUser    = user;
     currentIsAdmin = allowed.role === 'admin';
     currentStaffName = allowed.name || user.displayName || user.email;
+    currentWhatsNewSeen = allowed.whatsNewSeen || '';
     currentIsLeadershipMember = await checkLeadershipAccess(user.email);
 
     // Record last login time
@@ -9578,7 +9580,9 @@ const firebaseConfig = {
   // ➜ Each time the site changes, add a new release at the TOP of this list, in plain
   //   language: what changed, the benefit, and (in details) what changed and why.
   //   Describe security changes in general terms only — no detail about how a gap worked.
-  //   The gold dot on "✨ What's new" shows until someone opens the page (remembered per browser).
+  //   The button is gold "✨ What's new" until the person opens the page, then plain "Site updates".
+  //   "Seen" is saved on their staff record (allowed_users/{email}.whatsNewSeen), so it follows them
+  //   across devices. Firestore rules let staff update only lastLogin and whatsNewSeen on their own record.
   const CHANGELOG = [
     {
       id: '2026-12-12',
@@ -9619,7 +9623,7 @@ const firebaseConfig = {
         { icon: '✨', title: 'This Site Updates page',
           summary: 'A simple history of changes to HPS Online, with the date, what changed and why.',
           benefit: 'Everyone can see what\'s changed, without needing to ask.',
-          details: 'When there\'s an update you haven\'t seen yet, the button in the top bar turns gold and says "✨ What\'s new". Once you\'ve read it, it goes back to a plain "Site updates" button, so you can look back at any time.' },
+          details: 'When there\'s an update you haven\'t seen yet, the button in the top bar turns gold and says "✨ What\'s new". Once you\'ve read it — on any device — it goes back to a plain "Site updates" button, so you can look back at any time.' },
         { icon: '🗓️', title: 'Ready for 2027',
           summary: 'The daybook and home page now know the 2027 term dates.',
           benefit: 'Term and week labels stay correct next year.',
@@ -9631,8 +9635,7 @@ const firebaseConfig = {
   function whatsNewLatestId() { return CHANGELOG.length ? CHANGELOG[0].id : ''; }
 
   function whatsNewUpdateDot() {
-    let seen = '';
-    try { seen = localStorage.getItem('hpsWhatsNewSeen') || ''; } catch (e) {}
+    const seen = currentWhatsNewSeen;
     // Unread update → gold "✨ What's new" with a dot. Once read → plain white "Site updates".
     const isNew = seen !== whatsNewLatestId();
     const dot = document.getElementById('whatsnew-dot');
@@ -9664,7 +9667,12 @@ const firebaseConfig = {
             <div class="wn-details"><h4>What changed and why</h4>${escHtml(it.details)}</div>
           </details>`).join('')}
       </div>`).join('');
-    try { localStorage.setItem('hpsWhatsNewSeen', whatsNewLatestId()); } catch (e) {}
+    const latest = whatsNewLatestId();
+    if (currentWhatsNewSeen !== latest && currentUser) {
+      currentWhatsNewSeen = latest;
+      updateDoc(doc(db, 'allowed_users', currentUser.email.toLowerCase()), { whatsNewSeen: latest })
+        .catch(e => console.warn('Could not save Site Updates as read:', e));
+    }
     whatsNewUpdateDot();
   }
 

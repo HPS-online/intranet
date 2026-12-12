@@ -9864,8 +9864,9 @@ const firebaseConfig = {
   //   Absent:   "Tonya (Special)"  — or "Tonya (Special, AM)" for a half day
   //   Reliever: the TRT entered on approval
   //   Duty:     their yard duties that weekday, from the Yard Duty roster
-  //   NIT:      lessons when their class is with a specialist, from the Specialist timetable
-  //             (specialists themselves get "Teaches: …" so the TRT knows their classes)
+  //   NIT:      "L1 PE Rob to release" for each lesson their class is with a specialist,
+  //             or "No NIT today". Hannah, Gabby and Mel: always "No NIT today" (see FIXED_NIT_STAFF).
+  //             Specialists: the lessons marked NIT in their own column, e.g. "L1 NIT Rob to release".
   // Half days only pull AM duties/lessons (before lunch) or PM ones (lunch onwards).
   // Names are matched by first name, or by the "🏷️ Timetable name" set in the staff list.
   // Weekends and in-term public holidays are skipped. Nothing is overwritten.
@@ -9898,6 +9899,16 @@ const firebaseConfig = {
     };
   }
 
+  // Special education staff: their NIT sits outside the specialist roster, and when they're
+  // away the TRT stays in their class all day — so the daybook shows "No NIT today".
+  // (Any fine-tuning goes in the leadership note.) Names must match the timetables —
+  // use 🏷️ Timetable name in the staff list if needed, e.g. Melissa → Mel.
+  const FIXED_NIT_STAFF = [
+    { name: 'Hannah' },
+    { name: 'Gabby' },
+    { name: 'Mel' }
+  ];
+
   function leaveDutiesFor(prep, dayName, part) {
     const duty = [], nit = [], teaches = [];
     const wantAm = part !== 'pm', wantPm = part !== 'am';
@@ -9915,6 +9926,8 @@ const firebaseConfig = {
         if ((isPm ? wantPm : wantAm) && leaveCellHas(r[col], key)) duty.push(`${period}: ${first}`);
       });
     }
+    const fixed = FIXED_NIT_STAFF.find(s => leaveTokens(s.name).join(' ') === key.join(' '));
+    if (fixed) return { duty, nit, teaches };      // TRT in class all day → "No NIT today"
     if (prep.spec) {
       const cols = prep.spec.columns.map((c, i) => ({ i, c: String(c) }))
                                     .filter(o => o.i > 0 && o.c.startsWith(dayName + ' — '));
@@ -9928,8 +9941,10 @@ const firebaseConfig = {
         cols.forEach(({ i, c }) => {
           const subject = c.split(' — ')[1] || c;
           const cell = String(r[i] || '').trim();
+          // Class teacher: their class is with a specialist this lesson → that's their NIT
           if (leaveCellHas(cell, key)) nit.push(`${lesson} ${subject}`);
-          if (specialistRow && leaveCellHas(specialistRow[i], key) && cell && !/^nit$/i.test(cell)) teaches.push(`${lesson} ${cell}`);
+          // Specialist (named in the top row of the column): lessons marked "NIT" in their own column
+          if (specialistRow && leaveCellHas(specialistRow[i], key) && /^nit$/i.test(cell)) nit.push(`${lesson} NIT`);
         });
       });
     }
@@ -9948,7 +9963,12 @@ const firebaseConfig = {
         absent:   `${first} (${code}${partTxt})`,
         reliever: trt || '',
         duty:     f.duty.join(' · '),
-        nit:      [f.nit.join(' · '), f.teaches.length ? 'Teaches: ' + f.teaches.join(' · ') : ''].filter(Boolean).join(' | ')
+        nit:      [
+                    f.nit.length
+                      ? f.nit.map(n => `${n}${trt ? ` ${trt}` : ''} to release`).join(' · ')
+                      : (f.teaches.length ? '' : 'No NIT today'),
+                    f.teaches.length ? 'Teaches: ' + f.teaches.join(' · ') : ''
+                  ].filter(Boolean).join(' | ')
       }};
     });
   }

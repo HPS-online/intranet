@@ -5972,7 +5972,7 @@ const firebaseConfig = {
       spRender();
       spAdminRender();
     } catch(e) {
-      container.innerHTML = '<div style="color:red;padding:20px">Error loading timetable: ' + e.message + '</div>';
+      container.innerHTML = '<div style="color:red;padding:20px">Error loading timetable: ' + escHtml(e.message) + '</div>';
     }
   }
 
@@ -6042,8 +6042,8 @@ const firebaseConfig = {
             html += '</div>';
             if (isAdmin) {
               html += '<div class="sp-cell" style="gap:4px;justify-content:center;padding:6px">';
-              html += '<button class="sp-inline-btn sp-edit-btn" title="Edit" onclick="spAdminEdit(\'' + s.id + '\')">✏️</button>';
-              html += '<button class="sp-inline-btn sp-del-btn" title="Delete" onclick="spAdminDelete(\'' + s.id + '\')">🗑</button>';
+              html += '<button class="sp-inline-btn sp-edit-btn" title="Edit" onclick="spAdminEdit(\'' + jsq(s.id) + '\')">✏️</button>';
+              html += '<button class="sp-inline-btn sp-del-btn" title="Delete" onclick="spAdminDelete(\'' + jsq(s.id) + '\')">🗑</button>';
               html += '</div>';
             }
             html += '</div>';
@@ -6118,7 +6118,7 @@ const firebaseConfig = {
         <div>
           <div style="font-weight:700;color:var(--navy)">${esc(s.studentName)} <span style="font-weight:400;color:var(--subtext);font-size:12px">${esc(s.roomNumber)}</span></div>
           <div class="sp-admin-meta">
-            ${SP_DAYS[s.day]||s.day} · ${SP_SLOT_LABELS[s.timeSlot]||s.timeSlot} · ${SP_LOCATIONS[s.location]||s.location}
+            ${SP_DAYS[s.day]||escHtml(s.day)} · ${SP_SLOT_LABELS[s.timeSlot]||escHtml(s.timeSlot)} · ${SP_LOCATIONS[s.location]||escHtml(s.location)}
           </div>
           <div class="sp-admin-meta" style="margin-top:2px">
             <span style="color:#6366f1">${esc(s.serviceType)}</span> · ${esc(s.organisation)} · ${esc(s.providerName)}
@@ -6126,8 +6126,8 @@ const firebaseConfig = {
           ${s.notes ? '<div style="font-size:11px;font-weight:700;color:var(--gold);margin-top:3px">⚠ '+esc(s.notes)+'</div>' : ''}
         </div>
         <div class="sp-admin-actions">
-          <button class="btn btn-sm btn-outline" onclick="spAdminEdit('${s.id}')">✏️</button>
-          <button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5" onclick="spAdminDelete('${s.id}')">🗑</button>
+          <button class="btn btn-sm btn-outline" onclick="spAdminEdit('${jsq(s.id)}')">✏️</button>
+          <button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5" onclick="spAdminDelete('${jsq(s.id)}')">🗑</button>
         </div>
       </div>
     `).join('');
@@ -6384,16 +6384,16 @@ const firebaseConfig = {
               <div>
                 <div style="font-weight:700;color:var(--navy)">${escHtml(e.instrument||'')} <span style="font-weight:400;color:var(--subtext)">— ${escHtml(e.teacher||'')}</span></div>
                 ${e.notes ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px">${escHtml(e.notes)}</div>` : ''}
-                ${e.fileUrl ? `<a href="${escHtml(e.fileUrl)}" target="_blank" class="db-attach-chip" style="margin-top:6px;display:inline-flex"><span class="attach-icon">📄</span><span class="attach-label">${escHtml(e.fileName||'View Document')}</span></a>` : ''}
+                ${e.fileUrl ? `<a href="${escUrl(e.fileUrl)}" target="_blank" class="db-attach-chip" style="margin-top:6px;display:inline-flex"><span class="attach-icon">📄</span><span class="attach-label">${escHtml(e.fileName||'View Document')}</span></a>` : ''}
               </div>
               <div style="display:flex;gap:6px;flex-shrink:0">
-                <button class="btn btn-sm btn-outline" onclick="instrEdit('${e.id}')">✏️</button>
-                <button class="btn btn-sm" style="background:var(--red-light,#fee2e2);color:var(--red);border:none" onclick="instrDelete('${e.id}')">🗑</button>
+                <button class="btn btn-sm btn-outline" onclick="instrEdit('${jsq(e.id)}')">✏️</button>
+                <button class="btn btn-sm" style="background:var(--red-light,#fee2e2);color:var(--red);border:none" onclick="instrDelete('${jsq(e.id)}')">🗑</button>
               </div>
             </div>`).join('')}
         </div>`;
       }).join('');
-    } catch(e) { el.innerHTML = `<div class="db-empty">Error loading: ${e.message}</div>`; }
+    } catch(e) { el.innerHTML = `<div class="db-empty">Error loading: ${escHtml(e.message)}</div>`; }
   }
 
   function instrOpenAdd() {
@@ -6546,7 +6546,7 @@ const firebaseConfig = {
       }).sort((a,b) => (a.name||'').localeCompare(b.name||''));
       ttRenderSite();
     } catch(e) {
-      el.innerHTML = `<div style="color:var(--red);padding:20px">Error loading timetables: ${e.message}</div>`;
+      el.innerHTML = `<div style="color:var(--red);padding:20px">Error loading timetables: ${escHtml(e.message)}</div>`;
     }
   }
 
@@ -6564,14 +6564,14 @@ const firebaseConfig = {
           // PDF name is the link — no separate View button needed
         }
         if (currentIsAdmin) {
-          actions += `<label class="btn btn-sm btn-outline" style="font-size:12px;cursor:pointer">🔄 Replace<input type="file" accept=".pdf" style="display:none" onchange="ttReplacePdf('${t.id}',this)"></label>`;
-          actions += `<button class="btn btn-sm btn-outline" style="font-size:12px;color:var(--red)" onclick="ttDeleteSite('${t.id}','${escHtml(t.name)}')">🗑</button>`;
+          actions += `<label class="btn btn-sm btn-outline" style="font-size:12px;cursor:pointer">🔄 Replace<input type="file" accept=".pdf" style="display:none" onchange="ttReplacePdf('${jsq(t.id)}',this)"></label>`;
+          actions += `<button class="btn btn-sm btn-outline" style="font-size:12px;color:var(--red)" onclick="ttDeleteSite('${jsq(t.id)}','${jsq(t.name)}')">🗑</button>`;
         }
       } else {
         // Table type — delete only in row; Edit/Save/Cancel live inside the expand panel
         const isEditing = _ttEditingId === t.id;
         if (currentIsAdmin) {
-          actions += `<button class="btn btn-sm btn-outline" style="font-size:12px;color:var(--red)" onclick="ttDeleteSite('${t.id}','${escHtml(t.name)}')">🗑</button>`;
+          actions += `<button class="btn btn-sm btn-outline" style="font-size:12px;color:var(--red)" onclick="ttDeleteSite('${jsq(t.id)}','${jsq(t.name)}')">🗑</button>`;
         }
       }
 
@@ -6600,12 +6600,12 @@ const firebaseConfig = {
                   const spanText = row[0].replace(/^__SPAN:/, '');
                   return `<tr><td style="font-style:italic;color:var(--subtext);background:var(--gray1);text-align:center;padding:8px 10px;font-size:12px" colspan="${cols.length}">${escHtml(spanText)}</td></tr>`;
                 }
-                return `<tr>${cols.map((_,ci)=>`<td>${editing?`<input value="${escHtml(row[ci]||'')}" oninput="ttCellInput('${t.id}',${ri},${ci},this.value)">`:escHtml(row[ci]||'')}</td>`).join('')}${editing?`<td><button onclick="ttDeleteRow('${t.id}',${ri})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px" title="Remove row">✕</button></td>`:''}</tr>`;
+                return `<tr>${cols.map((_,ci)=>`<td>${editing?`<input value="${escHtml(row[ci]||'')}" oninput="ttCellInput('${jsq(t.id)}',${ri},${ci},this.value)">`:escHtml(row[ci]||'')}</td>`).join('')}${editing?`<td><button onclick="ttDeleteRow('${jsq(t.id)}',${ri})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px" title="Remove row">✕</button></td>`:''}</tr>`;
               }).join('')}
             </tbody>
           </table></div>`;
           if (editing) {
-            tableHtml += `<button class="btn btn-sm" style="margin-top:8px;background:var(--navy);color:#fff;font-size:12px" onclick="ttAddRow('${t.id}')">+ Add Row</button>`;
+            tableHtml += `<button class="btn btn-sm" style="margin-top:8px;background:var(--navy);color:#fff;font-size:12px" onclick="ttAddRow('${jsq(t.id)}')">+ Add Row</button>`;
           }
         }
         // Admin toolbar inside the expand panel
@@ -6617,19 +6617,19 @@ const firebaseConfig = {
         let expandToolbar = '';
         // Lock button — admins only
         const lockBtn = currentIsAdmin
-          ? `<button class="btn btn-sm btn-outline" style="font-size:12px" title="${isLocked?'Unlock to allow editing':'Lock to prevent editing'}" onclick="ttToggleLock('${t.id}',${isLocked})">${isLocked ? '🔒 Locked' : '🔓 Unlocked'}</button>`
+          ? `<button class="btn btn-sm btn-outline" style="font-size:12px" title="${isLocked?'Unlock to allow editing':'Lock to prevent editing'}" onclick="ttToggleLock('${jsq(t.id)}',${isLocked})">${isLocked ? '🔒 Locked' : '🔓 Unlocked'}</button>`
           : '';
         if (editing) {
           // Save/Cancel visible to anyone in edit mode
           expandToolbar = `<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">
-              <button class="btn btn-sm btn-gold" style="font-size:12px" onclick="ttSaveTable('${t.id}')">💾 Save</button>
+              <button class="btn btn-sm btn-gold" style="font-size:12px" onclick="ttSaveTable('${jsq(t.id)}')">💾 Save</button>
               <button class="btn btn-sm" style="font-size:12px;background:#ef4444;color:#fff;border:none" onclick="ttCancelEditTable()">✕ Cancel</button>
               ${infoBtn}
              </div>`;
         } else {
           // Edit button visible to all staff when unlocked; lock toggle admin only
           const editBtn = !isLocked
-            ? `<button class="btn btn-sm" style="font-size:12px;background:#22c55e;color:#fff;border:none" onclick="ttEditTableExpand('${t.id}')">✏️ Edit</button>`
+            ? `<button class="btn btn-sm" style="font-size:12px;background:#22c55e;color:#fff;border:none" onclick="ttEditTableExpand('${jsq(t.id)}')">✏️ Edit</button>`
             : '';
           expandToolbar = `<div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">
               ${editBtn}${lockBtn}${infoBtn}
@@ -6640,9 +6640,9 @@ const firebaseConfig = {
 
       const nameEl = t.type === 'pdf'
         ? (t.pdfUrl
-            ? `<a href="${escHtml(t.pdfUrl)}" target="_blank" rel="noopener" class="tt-list-name tt-list-name-link">${escHtml(t.name)}</a>`
+            ? `<a href="${escUrl(t.pdfUrl)}" target="_blank" rel="noopener" class="tt-list-name tt-list-name-link">${escHtml(t.name)}</a>`
             : `<span class="tt-list-name" style="color:var(--subtext)">${escHtml(t.name)}</span>`)
-        : `<span class="tt-list-name tt-list-name-link" onclick="ttToggleExpand('${t.id}')" style="cursor:pointer">${escHtml(t.name)}</span>`;
+        : `<span class="tt-list-name tt-list-name-link" onclick="ttToggleExpand('${jsq(t.id)}')" style="cursor:pointer">${escHtml(t.name)}</span>`;
 
       return `<div class="tt-list-row" id="tt-site-card-${t.id}">
           ${nameEl}
@@ -7079,7 +7079,7 @@ const firebaseConfig = {
       _ttIndividualData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       ttRenderIndividual();
     } catch(e) {
-      el.innerHTML = `<div style="color:var(--red);padding:20px">Error: ${e.message}</div>`;
+      el.innerHTML = `<div style="color:var(--red);padding:20px">Error: ${escHtml(e.message)}</div>`;
     }
   }
 
@@ -7092,16 +7092,16 @@ const firebaseConfig = {
     el.innerHTML = _ttIndividualData.map(p => {
       const updStr = p.updatedAt?.toDate ? 'Updated ' + p.updatedAt.toDate().toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}) : '';
       const adminBtns = currentIsAdmin ? `
-        <button class="btn btn-sm btn-outline" style="font-size:11px;width:100%" onclick="ttEditPerson('${p.id}')">✏ Edit Details</button>
-        <label class="btn btn-sm btn-outline" style="font-size:11px;width:100%;cursor:pointer;text-align:center">🔄 Replace PDF<input type="file" accept=".pdf" style="display:none" onchange="ttReplacePersonPdf('${p.id}',this)"></label>
-        <button class="btn btn-sm btn-outline" style="font-size:11px;width:100%;color:var(--red);border-color:var(--red)" onclick="ttDeletePerson('${p.id}','${escHtml(p.name)}')">🗑 Delete</button>` : '';
+        <button class="btn btn-sm btn-outline" style="font-size:11px;width:100%" onclick="ttEditPerson('${jsq(p.id)}')">✏ Edit Details</button>
+        <label class="btn btn-sm btn-outline" style="font-size:11px;width:100%;cursor:pointer;text-align:center">🔄 Replace PDF<input type="file" accept=".pdf" style="display:none" onchange="ttReplacePersonPdf('${jsq(p.id)}',this)"></label>
+        <button class="btn btn-sm btn-outline" style="font-size:11px;width:100%;color:var(--red);border-color:var(--red)" onclick="ttDeletePerson('${jsq(p.id)}','${jsq(p.name)}')">🗑 Delete</button>` : '';
       return `<div class="tt-person-card">
         <div>
           <div class="tt-person-name">${escHtml(p.name)}</div>
           <div class="tt-person-role">${escHtml(p.role||'')}</div>
         </div>
         ${p.pdfUrl
-          ? `<a href="${escHtml(p.pdfUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-size:12px;text-align:center">📄 View Timetable</a>`
+          ? `<a href="${escUrl(p.pdfUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-size:12px;text-align:center">📄 View Timetable</a>`
           : `<span class="tt-no-pdf">No PDF uploaded yet.</span>`}
         <div class="tt-person-updated">${updStr}</div>
         ${currentIsAdmin ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--gray2);padding-top:10px;margin-top:2px">${adminBtns}</div>` : ''}
@@ -7821,7 +7821,7 @@ const firebaseConfig = {
     if (items.length) {
       html += '<div style="border-top:1px solid var(--gray2);margin-top:12px;padding-top:10px">';
       html += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--subtext);margin-bottom:8px">Daily Information</div>';
-      html += '<ul class="db-dotpoint-list">' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
+      html += '<ul class="db-dotpoint-list">' + items.map(i => `<li>${escHtml(i)}</li>`).join('') + '</ul>';
       html += '</div>';
     }
     // Attachments
@@ -7832,7 +7832,7 @@ const firebaseConfig = {
       html += '<div class="db-attach-list">' + attachments.map(a => {
         const icon = a.type === 'pdf' ? '📄' : a.type === 'url' ? '🔗' : '🖼️';
         const label = escHtml(a.label || a.name || 'Attachment');
-        return `<a class="db-attach-chip" href="${escHtml(a.url)}" target="_blank" rel="noopener">
+        return `<a class="db-attach-chip" href="${escUrl(a.url)}" target="_blank" rel="noopener">
           <span class="attach-icon">${icon}</span>
           <span class="attach-label">${label}</span>
         </a>`;
@@ -7868,7 +7868,7 @@ const firebaseConfig = {
           <div class="week-event-dot" style="${dot}"></div>
           <div class="week-event-body">
             <div class="week-event-title">${escHtml(e.title)}</div>
-            <div class="week-event-meta">${e.time ? e.time + ' · ' : ''}${escHtml(e.who||'')}${e.who && e.category ? ' · ' : ''}${catLabel(e.category)}</div>
+            <div class="week-event-meta">${e.time ? escHtml(e.time) + ' · ' : ''}${escHtml(e.who||'')}${e.who && e.category ? ' · ' : ''}${catLabel(e.category)}</div>
           </div>
         </div>`;
       });
@@ -8025,7 +8025,7 @@ const firebaseConfig = {
       // Clear placeholders
       dayKeys.forEach(k => {
         const el = document.getElementById('pcol-' + k);
-        if (el) el.innerHTML = `<button class="planner-add-btn" onclick="openPlannerModal('${k}')">+ Add</button>`;
+        if (el) el.innerHTML = `<button class="planner-add-btn" onclick="openPlannerModal('${jsq(k)}')">+ Add</button>`;
       });
       snap.docs.forEach(d => {
         const e = { id: d.id, ...d.data() };
@@ -8036,7 +8036,7 @@ const firebaseConfig = {
         ev.className = `planner-event pe-cat-${e.category || 'other'}`;
         ev.onclick = () => openPlannerModal(e.date, e);
         ev.innerHTML = `
-          ${e.time ? `<span class="pe-time">${e.time}</span>` : ''}
+          ${e.time ? `<span class="pe-time">${escHtml(e.time)}</span>` : ''}
           <span class="pe-title">${escHtml(e.title)}</span>
           ${e.who ? `<span class="pe-who">${escHtml(e.who)}</span>` : ''}`;
         col.insertBefore(ev, btn);
@@ -8058,7 +8058,7 @@ const firebaseConfig = {
         const a = d.data();
         const when = a.at?.toDate ? a.at.toDate().toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}) : '—';
         return `<div class="activity-item">
-          <div class="activity-dot ${a.action || ''}"></div>
+          <div class="activity-dot ${escHtml(a.action || '')}"></div>
           <div class="activity-text">
             <span>${escHtml(a.description || '')}</span>
             <div class="activity-who">${escHtml(a.by || '')} · ${when}</div>
@@ -8160,10 +8160,10 @@ const firebaseConfig = {
           const evs = byDate[dk] || [];
           evs.forEach(e => {
             hasEvents = true;
-            html += `<div class="term-event-row" onclick="openPlannerModal('${dk}',{id:'${e.id}',title:'${escHtml(e.title)}',date:'${e.date}',time:'${e.time||''}',category:'${e.category||'all'}',who:'${escHtml(e.who||'')}',notes:'${escHtml(e.notes||'')}'})" style="cursor:pointer">
+            html += `<div class="term-event-row" onclick="openPlannerModal('${jsq(dk)}',{id:'${jsq(e.id)}',title:'${jsq(e.title)}',date:'${jsq(e.date)}',time:'${jsq(e.time||'')}',category:'${jsq(e.category||'all')}',who:'${jsq(e.who||'')}',notes:'${jsq(e.notes||'')}'})" style="cursor:pointer">
               <div class="term-event-day">${dayNames[d.getDay()]}</div>
               <div class="term-event-pill" style="background:${catColor(e.category)}"></div>
-              <div class="term-event-text">${e.time?'<span style="font-size:10px;color:var(--subtext);margin-right:4px">'+e.time+'</span>':''}${escHtml(e.title)}<span class="term-event-who">${e.who?'· '+escHtml(e.who):''}</span></div>
+              <div class="term-event-text">${e.time?'<span style="font-size:10px;color:var(--subtext);margin-right:4px">'+escHtml(e.time)+'</span>':''}${escHtml(e.title)}<span class="term-event-who">${e.who?'· '+escHtml(e.who):''}</span></div>
             </div>`;
           });
         }
@@ -8173,7 +8173,7 @@ const firebaseConfig = {
       grid.innerHTML = html;
       const el = document.getElementById('print-doc-title');
       if (el) el.textContent = `School Planner 2026 — Term ${termNum}`;
-    } catch(e) { grid.innerHTML = '<div class="db-empty">Could not load events: ' + e.message + '</div>'; }
+    } catch(e) { grid.innerHTML = '<div class="db-empty">Could not load events: ' + escHtml(e.message) + '</div>'; }
   }
   window.plannerLoadTerm = plannerLoadTerm;
 
@@ -8229,7 +8229,7 @@ const firebaseConfig = {
         html += `</table></div>`;
       });
       grid.innerHTML = html;
-    } catch(e) { grid.innerHTML = '<div class="db-empty">Could not load: ' + e.message + '</div>'; }
+    } catch(e) { grid.innerHTML = '<div class="db-empty">Could not load: ' + escHtml(e.message) + '</div>'; }
   }
 
   function openPlannerModal(dateStr, event) {
@@ -8579,7 +8579,7 @@ const firebaseConfig = {
         const delBtn = editing
           ? `<button class="attach-del" style="display:inline-block" onclick="dbAttachDelete(${i})" title="Remove">✕</button>`
           : '';
-        return `<a class="db-attach-chip" href="${escHtml(a.url)}" target="_blank" rel="noopener">
+        return `<a class="db-attach-chip" href="${escUrl(a.url)}" target="_blank" rel="noopener">
           <span class="attach-icon">${icon}</span>
           <span class="attach-label" title="${label}">${label}</span>
           ${delBtn}
@@ -8696,7 +8696,7 @@ const firebaseConfig = {
     const age = ageClass(t.createdAt);
     const dateStr = t.createdAt?.toDate ? formatDate(t.createdAt.toDate()) : '—';
     return `
-      <tr onclick="openTicketDetail('${t.id}')">
+      <tr onclick="openTicketDetail('${jsq(t.id)}')">
         <td><div class="age-bar ${age}"></div></td>
         <td class="ticket-title-cell">
           <strong>${escHtml(t.title)}</strong>
@@ -8940,7 +8940,7 @@ const firebaseConfig = {
             const initials = (item.addedBy || '?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
             return `
               <div class="activity-item">
-                <div class="activity-avatar note">${initials}</div>
+                <div class="activity-avatar note">${escHtml(initials)}</div>
                 <div class="activity-content note-content">
                   <div class="activity-meta">
                     <span class="activity-author">${escHtml(item.addedBy)}</span>
@@ -8967,7 +8967,7 @@ const firebaseConfig = {
         }).join('');
 
     body.innerHTML = `
-      ${(t.photoURLs && t.photoURLs.length ? t.photoURLs : (t.photoURL ? [t.photoURL] : [])).map(url => `<img class="ticket-photo" src="${url}" alt="Ticket photo" style="margin-right:8px;margin-bottom:8px" />`).join('')}
+      ${(t.photoURLs && t.photoURLs.length ? t.photoURLs : (t.photoURL ? [t.photoURL] : [])).map(url => `<img class="ticket-photo" src="${escUrl(url)}" alt="Ticket photo" style="margin-right:8px;margin-bottom:8px" />`).join('')}
       <div class="ticket-detail-grid">
         <div class="detail-item"><label>Category</label>
           <p><span class="badge ${t.category === 'IT Issues' ? 'badge-cat-it' : 'badge-cat-maint'}">${escHtml(t.category)}</span></p></div>
@@ -8995,7 +8995,7 @@ const firebaseConfig = {
           <option ${t.status==='Resolved'?'selected':''}>Resolved</option>
           <option ${t.status==='Closed'?'selected':''}>Closed</option>
         </select>
-        <button class="btn btn-primary btn-sm" onclick="updateTicketStatus('${t.id}')">Update Status</button>
+        <button class="btn btn-primary btn-sm" onclick="updateTicketStatus('${jsq(t.id)}')">Update Status</button>
       </div>
 
       <!-- ACTIVITY THREAD -->
@@ -9007,7 +9007,7 @@ const firebaseConfig = {
         <div class="note-input-area">
           <textarea id="note-input" placeholder="Add a progress note — what's been done, who was contacted, what's next…"></textarea>
           <div class="note-input-footer">
-            <button class="btn btn-gold btn-sm" onclick="addNote('${t.id}')">Add Note</button>
+            <button class="btn btn-gold btn-sm" onclick="addNote('${jsq(t.id)}')">Add Note</button>
           </div>
         </div>
       </div>
@@ -9141,15 +9141,15 @@ const firebaseConfig = {
       </div>
       <div class="report-card">
         <h4>🏷 By Category</h4>
-        ${Object.entries(byCategory).map(([k,v]) => `<div class="report-row"><span>${k}</span><strong>${v.length}</strong></div>`).join('') || '<p style="color:var(--subtext);font-size:13px">No data</p>'}
+        ${Object.entries(byCategory).map(([k,v]) => `<div class="report-row"><span>${escHtml(k)}</span><strong>${v.length}</strong></div>`).join('') || '<p style="color:var(--subtext);font-size:13px">No data</p>'}
       </div>
       <div class="report-card">
         <h4>📋 By Status</h4>
-        ${Object.entries(byStatus).map(([k,v]) => `<div class="report-row"><span>${k}</span><strong>${v.length}</strong></div>`).join('') || '<p style="color:var(--subtext);font-size:13px">No data</p>'}
+        ${Object.entries(byStatus).map(([k,v]) => `<div class="report-row"><span>${escHtml(k)}</span><strong>${v.length}</strong></div>`).join('') || '<p style="color:var(--subtext);font-size:13px">No data</p>'}
       </div>
       <div class="report-card">
         <h4>⚡ By Priority</h4>
-        ${Object.entries(byPriority).map(([k,v]) => `<div class="report-row"><span>${k}</span><strong>${v.length}</strong></div>`).join('') || '<p style="color:var(--subtext);font-size:13px">No data</p>'}
+        ${Object.entries(byPriority).map(([k,v]) => `<div class="report-row"><span>${escHtml(k)}</span><strong>${v.length}</strong></div>`).join('') || '<p style="color:var(--subtext);font-size:13px">No data</p>'}
       </div>
     `;
 
@@ -9158,7 +9158,7 @@ const firebaseConfig = {
     if (periodTickets.length) {
       wrap.style.display = 'block';
       tbody.innerHTML = periodTickets.map(t => `
-        <tr onclick="openTicketDetail('${t.id}')">
+        <tr onclick="openTicketDetail('${jsq(t.id)}')">
           <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--subtext)">${t.id.slice(0,8)}…</td>
           <td>${escHtml(t.title)}</td>
           <td><span class="badge ${t.category==='IT Issues'?'badge-cat-it':'badge-cat-maint'}">${escHtml(t.category)}</span></td>
@@ -9232,11 +9232,11 @@ const firebaseConfig = {
             <td>${lastLoginCell}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap">
               ${!isMe ? `
-                <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;font-size:11px" onclick="resendInvite('${escHtml(u.email)}','${escHtml(u.name||u.email)}')" title="Create their login, or re-send their temporary password">📧 Send login</button>
-                <button class="btn btn-sm btn-outline" onclick="toggleAdminRole('${u.email}','${u.role}')">
+                <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;font-size:11px" onclick="resendInvite('${jsq(u.email)}','${jsq(u.name||u.email)}')" title="Create their login, or re-send their temporary password">📧 Send login</button>
+                <button class="btn btn-sm btn-outline" onclick="toggleAdminRole('${jsq(u.email)}','${jsq(u.role)}')">
                   ${u.role === 'admin' ? 'Make Staff' : 'Make Admin'}
                 </button>
-                <button class="btn btn-sm btn-danger" onclick="removeStaffUser('${u.email}','${escHtml(u.name||u.email)}')">Remove</button>
+                <button class="btn btn-sm btn-danger" onclick="removeStaffUser('${jsq(u.email)}','${jsq(u.name||u.email)}')">Remove</button>
               ` : `<span style="font-size:12px;color:var(--subtext)">You</span>`}
             </td>
           </tr>`;
@@ -9424,7 +9424,7 @@ const firebaseConfig = {
       });
 
       const renderItem = e =>
-        `<span><strong>${e.slot}:</strong> ${e.name}${e.note ? ` <span style="color:var(--subtext);font-size:12px">(${e.note})</span>` : ''}</span>`;
+        `<span><strong>${escHtml(e.slot)}:</strong> ${escHtml(e.name)}${e.note ? ` <span style="color:var(--subtext);font-size:12px">(${escHtml(e.note)})</span>` : ''}</span>`;
 
       // Home page
       const homeCard = document.getElementById('home-ensembles-card');
@@ -9442,7 +9442,7 @@ const firebaseConfig = {
       if (trtCard && trtList) {
         if (ensembles.length) {
           trtList.innerHTML = `<ul class="db-dotpoint-list">${ensembles.map(e =>
-            `<li><strong>${e.slot}:</strong> ${e.name}${e.note ? ` <em style="color:var(--subtext)">(${e.note})</em>` : ''}</li>`
+            `<li><strong>${escHtml(e.slot)}:</strong> ${escHtml(e.name)}${e.note ? ` <em style="color:var(--subtext)">(${escHtml(e.note)})</em>` : ''}</li>`
           ).join('')}</ul>`;
           trtCard.style.display = '';
         } else { trtCard.style.display = 'none'; }
@@ -9454,7 +9454,7 @@ const firebaseConfig = {
       if (dbSection && dbList) {
         if (ensembles.length) {
           dbList.innerHTML = ensembles.map(e =>
-            `<div style="font-size:13px;color:var(--navy)"><strong>${e.slot}:</strong> ${e.name}${e.note ? ` <span style="color:var(--subtext);font-size:12px">(${e.note})</span>` : ''}</div>`
+            `<div style="font-size:13px;color:var(--navy)"><strong>${escHtml(e.slot)}:</strong> ${escHtml(e.name)}${e.note ? ` <span style="color:var(--subtext);font-size:12px">(${escHtml(e.note)})</span>` : ''}</div>`
           ).join('');
           dbSection.style.display = '';
         } else { dbSection.style.display = 'none'; }
@@ -9481,7 +9481,7 @@ const firebaseConfig = {
       const homeList = document.getElementById('home-clubs-list');
       if (homeCard && homeList) {
         if (clubs.length) {
-          homeList.innerHTML = clubs.map(c => `<span><strong>${c.slot}:</strong> ${c.name}</span>`).join('');
+          homeList.innerHTML = clubs.map(c => `<span><strong>${escHtml(c.slot)}:</strong> ${escHtml(c.name)}</span>`).join('');
           homeCard.style.display = '';
         } else {
           homeCard.style.display = 'none';
@@ -9493,7 +9493,7 @@ const firebaseConfig = {
       const trtList = document.getElementById('trt-clubs-list');
       if (trtCard && trtList) {
         if (clubs.length) {
-          trtList.innerHTML = `<ul class="db-dotpoint-list">${clubs.map(c => `<li><strong>${c.slot}:</strong> ${c.name}</li>`).join('')}</ul>`;
+          trtList.innerHTML = `<ul class="db-dotpoint-list">${clubs.map(c => `<li><strong>${escHtml(c.slot)}:</strong> ${escHtml(c.name)}</li>`).join('')}</ul>`;
           trtCard.style.display = '';
         } else {
           trtCard.style.display = 'none';
@@ -9554,7 +9554,7 @@ const firebaseConfig = {
           <span style="font-weight:700;color:var(--navy)">${escHtml(e.name)}</span>
           <span style="color:var(--subtext);font-size:13px;margin-left:8px">— ${escHtml(e.reason||'')}</span>
         </div>
-        <button onclick="nitDelete('${e.id}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;padding:0 4px" title="Remove">✕</button>
+        <button onclick="nitDelete('${jsq(e.id)}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:18px;padding:0 4px" title="Remove">✕</button>
       </div>`).join('');
   }
 
@@ -9796,10 +9796,40 @@ const firebaseConfig = {
     return d.toLocaleDateString('en-AU', { day:'numeric', month:'short', year:'numeric' });
   }
 
+  // ── Making saved text safe to show on screen ─────────────
+  // Anything staff type (ticket titles, notes, names, links) must go through one of
+  // these before it is put into the page with innerHTML. Otherwise someone could type
+  // HTML or script that would run for everyone who views it.
+  //   escHtml(x) → ordinary text and attribute values:  <div>${escHtml(t.title)}</div>
+  //   jsq(x)     → text inside onclick="fn('...')":      onclick="openX('${jsq(t.id)}')"
+  //   escUrl(x)  → links and images (href / src):        href="${escUrl(a.url)}"
   function escHtml(str) {
-    if (!str) return '';
-    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
+
+  function jsq(str) {
+    // Escapes for a JavaScript string in '...' quotes, then for the HTML attribute.
+    return escHtml(String(str === null || str === undefined ? '' : str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\x22')
+      .replace(/</g, '\\x3c')
+      .replace(/\r?\n/g, '\\n'));
+  }
+
+  function safeUrl(url) {
+    // Allows normal web, file and email links. Blocks "javascript:" and similar tricks.
+    const s = String(url || '').trim();
+    if (!s) return '';
+    const plain = s.replace(/[\x00-\x20\x7f]/g, '').toLowerCase();
+    if (/^(https?:|blob:|mailto:|tel:|data:image\/)/.test(plain)) return s;
+    if (/^[a-z][a-z0-9+.-]*:/.test(plain)) return '#';   // any other scheme, e.g. javascript:
+    return s;                                             // relative link
+  }
+
+  function escUrl(url) { return escHtml(safeUrl(url)); }
 
   // ══════════════════════════════════════
   // NAPLAN DATA
@@ -10153,7 +10183,7 @@ const firebaseConfig = {
     bar.innerHTML = '<button id="mtab-all" class="meeting-tab' + (_meetingsCurrentType==='all' ? ' active' : '') + '" onclick="meetingsSetType(\'all\')">All</button>';
     _allMeetingTypes.forEach(t => {
       const active = _meetingsCurrentType === t ? ' active' : '';
-      bar.innerHTML += `<button id="mtab-${esc(t)}" class="meeting-tab${active}" onclick="meetingsSetType('${esc(t)}')">${esc(t)}</button>`;
+      bar.innerHTML += `<button id="mtab-${esc(t)}" class="meeting-tab${active}" onclick="meetingsSetType('${jsq(t)}')">${esc(t)}</button>`;
     });
   }
 
@@ -10182,7 +10212,7 @@ const firebaseConfig = {
       el.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gray1);border-radius:7px;font-size:13px">
         <span style="font-weight:600;color:var(--navy)">${esc(t)}</span>
         ${isDefault ? '<span style="font-size:11px;color:var(--subtext)">Default</span>' :
-          `<button onclick="cfgDeleteMeetingType('${esc(t)}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:12px;font-weight:600">✕ Remove</button>`}
+          `<button onclick="cfgDeleteMeetingType('${jsq(t)}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:12px;font-weight:600">✕ Remove</button>`}
       </div>`;
     });
   }
@@ -10200,7 +10230,7 @@ const firebaseConfig = {
       _meetingsAllDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       meetingsRenderList();
     } catch(e) {
-      listEl.innerHTML = '<div style="color:var(--red);padding:24px">Could not load meetings: ' + e.message + '</div>';
+      listEl.innerHTML = '<div style="color:var(--red);padding:24px">Could not load meetings: ' + escHtml(e.message) + '</div>';
     }
   }
 
@@ -10242,7 +10272,7 @@ const firebaseConfig = {
         const pendingBadge   = pending   > 0 ? `<span style="background:#e74c3c;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:8px">${pending} action${pending>1?'s':''} pending</span>` : '';
         const completedBadge = completed > 0 ? `<span style="background:#22c55e;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:4px">${completed} action${completed>1?'s':''} completed</span>` : '';
         const badge = pendingBadge + completedBadge;
-        html += `<div onclick="openMeetingDetail('${d.id}')" style="background:var(--white);border:1px solid var(--gray2);border-radius:var(--radius);padding:14px 18px;cursor:pointer;transition:box-shadow 0.15s;display:flex;justify-content:space-between;align-items:center;gap:12px" onmouseover="this.style.boxShadow='var(--shadow)'" onmouseout="this.style.boxShadow=''">
+        html += `<div onclick="openMeetingDetail('${jsq(d.id)}')" style="background:var(--white);border:1px solid var(--gray2);border-radius:var(--radius);padding:14px 18px;cursor:pointer;transition:box-shadow 0.15s;display:flex;justify-content:space-between;align-items:center;gap:12px" onmouseover="this.style.boxShadow='var(--shadow)'" onmouseout="this.style.boxShadow=''">
           <div>
             <div style="font-weight:700;font-size:15px;color:var(--navy);margin-bottom:2px">${esc(d.meetingType)}${twBadge}${badge}</div>
             <div style="font-size:12px;color:var(--subtext)">${dateStr}${timeStr}${d.chair ? ' · Chair: '+esc(d.chair) : ''}${d.minutesTaker ? ' · Minutes: '+esc(d.minutesTaker) : ''}</div>
@@ -10306,8 +10336,8 @@ const firebaseConfig = {
     (d.attachments||[]).forEach(att => {
       const isImg = /\.(png|jpe?g|gif|webp)$/i.test(att.name||'');
       attEl.innerHTML += isImg
-        ? `<a href="${att.url}" target="_blank"><img src="${att.url}" alt="${esc(att.name)}" style="height:80px;border-radius:6px;border:1px solid var(--gray2);object-fit:cover"></a>`
-        : `<a href="${att.url}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--gray1);border:1px solid var(--gray2);border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--navy);text-decoration:none">📄 ${esc(att.name)}</a>`;
+        ? `<a href="${escUrl(att.url)}" target="_blank"><img src="${escUrl(att.url)}" alt="${esc(att.name)}" style="height:80px;border-radius:6px;border:1px solid var(--gray2);object-fit:cover"></a>`
+        : `<a href="${escUrl(att.url)}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--gray1);border:1px solid var(--gray2);border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--navy);text-decoration:none">📄 ${esc(att.name)}</a>`;
     });
     if (!(d.attachments||[]).length) attEl.innerHTML = '<span style="color:var(--subtext);font-size:13px">No attachments.</span>';
 
@@ -10542,7 +10572,7 @@ const firebaseConfig = {
     const matches = _allStaffList.filter(s => s.name.toLowerCase().includes(val)).slice(0,8);
     if (!matches.length) { dd.style.display = 'none'; return; }
     dd.innerHTML = matches.map(s =>
-      `<div class="staff-ac-item" onmousedown="staffTypeaheadSelect('${dropdownId}','${esc(s.name)}','${esc(s.email)}')">${esc(s.name)}<span style="color:var(--subtext);font-size:11px;margin-left:6px">${esc(s.email)}</span></div>`
+      `<div class="staff-ac-item" onmousedown="staffTypeaheadSelect('${jsq(dropdownId)}','${jsq(s.name)}','${jsq(s.email)}')">${esc(s.name)}<span style="color:var(--subtext);font-size:11px;margin-left:6px">${esc(s.email)}</span></div>`
     ).join('');
     dd.style.display = '';
   }
@@ -11166,7 +11196,7 @@ const firebaseConfig = {
       _lmAllDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       lmRenderList();
     } catch(e) {
-      listEl.innerHTML = '<div style="color:var(--red);padding:24px">Could not load leadership meetings: ' + e.message + '</div>';
+      listEl.innerHTML = '<div style="color:var(--red);padding:24px">Could not load leadership meetings: ' + escHtml(e.message) + '</div>';
     }
   }
 
@@ -11198,7 +11228,7 @@ const firebaseConfig = {
         const pendingBadge   = pending   > 0 ? `<span style="background:#e74c3c;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:8px">${pending} action${pending>1?'s':''} pending</span>` : '';
         const completedBadge = completed > 0 ? `<span style="background:#22c55e;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:4px">${completed} action${completed>1?'s':''} completed</span>` : '';
         const meta = focusAreaMeta(d.focusArea);
-        html += `<div onclick="openLmDetail('${d.id}')" style="background:var(--white);border:1px solid var(--gray2);border-left:5px solid ${meta.colour};border-radius:var(--radius);padding:14px 18px;cursor:pointer;transition:box-shadow 0.15s;display:flex;justify-content:space-between;align-items:center;gap:12px" onmouseover="this.style.boxShadow='var(--shadow)'" onmouseout="this.style.boxShadow=''">
+        html += `<div onclick="openLmDetail('${jsq(d.id)}')" style="background:var(--white);border:1px solid var(--gray2);border-left:5px solid ${meta.colour};border-radius:var(--radius);padding:14px 18px;cursor:pointer;transition:box-shadow 0.15s;display:flex;justify-content:space-between;align-items:center;gap:12px" onmouseover="this.style.boxShadow='var(--shadow)'" onmouseout="this.style.boxShadow=''">
           <div>
             <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
               <span style="width:9px;height:9px;border-radius:50%;background:${meta.colour};display:inline-block"></span>
@@ -11275,8 +11305,8 @@ const firebaseConfig = {
     (d.attachments||[]).forEach(att => {
       const isImg = /\.(png|jpe?g|gif|webp)$/i.test(att.name||'');
       attEl.innerHTML += isImg
-        ? `<a href="${att.url}" target="_blank"><img src="${att.url}" alt="${esc(att.name)}" style="height:80px;border-radius:6px;border:1px solid var(--gray2);object-fit:cover"></a>`
-        : `<a href="${att.url}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--gray1);border:1px solid var(--gray2);border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--navy);text-decoration:none">📄 ${esc(att.name)}</a>`;
+        ? `<a href="${escUrl(att.url)}" target="_blank"><img src="${escUrl(att.url)}" alt="${esc(att.name)}" style="height:80px;border-radius:6px;border:1px solid var(--gray2);object-fit:cover"></a>`
+        : `<a href="${escUrl(att.url)}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--gray1);border:1px solid var(--gray2);border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--navy);text-decoration:none">📄 ${esc(att.name)}</a>`;
     });
     if (!(d.attachments||[]).length) attEl.innerHTML = '<span style="color:var(--subtext);font-size:13px">No attachments.</span>';
 
@@ -11859,12 +11889,12 @@ const firebaseConfig = {
         <div class="suggest-admin-area" id="sug-admin-${escHtml(s.id)}">
           <textarea placeholder="Add or update admin comment…" id="sug-comment-${escHtml(s.id)}">${escHtml(s.adminComment || '')}</textarea>
           <div style="display:flex;flex-direction:column;gap:6px">
-            <button class="btn btn-primary btn-sm" onclick="suggestSaveComment('${escHtml(s.id)}')">💾 Save Comment</button>
+            <button class="btn btn-primary btn-sm" onclick="suggestSaveComment('${jsq(s.id)}')">💾 Save Comment</button>
             ${s.completed
-              ? `<button class="btn btn-outline btn-sm" onclick="suggestToggleDone('${escHtml(s.id)}',false)" style="font-size:12px">↩ Reopen</button>`
-              : `<button class="btn btn-sm" onclick="suggestToggleDone('${escHtml(s.id)}',true)" style="background:var(--green);color:#fff;font-size:12px">✅ Mark Complete</button>`
+              ? `<button class="btn btn-outline btn-sm" onclick="suggestToggleDone('${jsq(s.id)}',false)" style="font-size:12px">↩ Reopen</button>`
+              : `<button class="btn btn-sm" onclick="suggestToggleDone('${jsq(s.id)}',true)" style="background:var(--green);color:#fff;font-size:12px">✅ Mark Complete</button>`
             }
-            <button class="btn btn-outline btn-sm" onclick="suggestDelete('${escHtml(s.id)}')" style="color:var(--red);border-color:var(--red);font-size:12px">🗑 Delete</button>
+            <button class="btn btn-outline btn-sm" onclick="suggestDelete('${jsq(s.id)}')" style="color:var(--red);border-color:var(--red);font-size:12px">🗑 Delete</button>
           </div>
         </div>` : '';
       return `<div class="suggest-item ${s.completed ? 'si-done' : 'si-open'}" id="sug-item-${escHtml(s.id)}">
@@ -12014,7 +12044,7 @@ const firebaseConfig = {
         _hubItems[data.subId].push(data);
       });
       hubRender();
-    } catch(e) { el.innerHTML = `<div class="db-empty">Error loading: ${e.message}</div>`; }
+    } catch(e) { el.innerHTML = `<div class="db-empty">Error loading: ${escHtml(e.message)}</div>`; }
   }
 
   function hubRender() {
@@ -12030,11 +12060,11 @@ const firebaseConfig = {
     const subs = _hubSubs[sec.id] || [];
     const totalItems = subs.reduce((n, sub) => n + (_hubItems[sub.id]||[]).length, 0);
     const adminBtns = `
-      <button onclick="hubEditSection('${sec.id}')" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:14px;padding:4px" title="Edit section">✏️</button>`;
+      <button onclick="hubEditSection('${jsq(sec.id)}')" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:14px;padding:4px" title="Edit section">✏️</button>`;
     return `
       <div class="hub-section-card" id="hub-sec-${sec.id}" style="background:#fff;border:1px solid var(--gray2);border-radius:var(--radius);overflow:hidden">
-        <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer" onclick="hubToggleSection('${sec.id}')">
-          <div style="width:36px;height:36px;background:rgba(36,43,99,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${sec.icon||'📋'}</div>
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer" onclick="hubToggleSection('${jsq(sec.id)}')">
+          <div style="width:36px;height:36px;background:rgba(36,43,99,0.08);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${escHtml(sec.icon||'📋')}</div>
           <div style="flex:1">
             <div style="font-size:15px;font-weight:700;color:var(--navy)">${escHtml(sec.title)}</div>
             <div style="font-size:12px;color:var(--subtext)">${subs.length} subsection${subs.length!==1?'s':''} · ${totalItems} item${totalItems!==1?'s':''}</div>
@@ -12044,7 +12074,7 @@ const firebaseConfig = {
         </div>
         <div id="hub-body-${sec.id}" style="display:none;border-top:1px solid var(--gray2);padding:14px 18px">
           ${subs.map((sub, i) => hubRenderSub(sub, i, subs.length)).join('')}
-          <button onclick="hubOpenAddSub('${sec.id}')" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--subtext);padding:6px 10px;border:1px dashed var(--gray2);border-radius:6px;cursor:pointer;margin-top:10px;background:none">+ Add subsection</button>
+          <button onclick="hubOpenAddSub('${jsq(sec.id)}')" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--subtext);padding:6px 10px;border:1px dashed var(--gray2);border-radius:6px;cursor:pointer;margin-top:10px;background:none">+ Add subsection</button>
         </div>
       </div>`;
   }
@@ -12052,35 +12082,35 @@ const firebaseConfig = {
   function hubRenderSub(sub, idx, total) {
     const items = _hubItems[sub.id] || [];
     const upBtn   = idx > 0
-      ? `<button onclick="hubMoveSub('${sub.id}','${sub.sectionId}',-1)" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:12px;padding:2px 4px" title="Move up">▲</button>` : '';
+      ? `<button onclick="hubMoveSub('${jsq(sub.id)}','${jsq(sub.sectionId)}',-1)" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:12px;padding:2px 4px" title="Move up">▲</button>` : '';
     const downBtn = idx < total - 1
-      ? `<button onclick="hubMoveSub('${sub.id}','${sub.sectionId}',1)" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:12px;padding:2px 4px" title="Move down">▼</button>` : '';
+      ? `<button onclick="hubMoveSub('${jsq(sub.id)}','${jsq(sub.sectionId)}',1)" style="background:none;border:none;cursor:pointer;color:var(--subtext);font-size:12px;padding:2px 4px" title="Move down">▼</button>` : '';
     return `
       <div style="margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--subtext);flex:1">${escHtml(sub.title)}</div>
           ${upBtn}${downBtn}
-          <button onclick="hubDeleteSub('${sub.id}','${sub.sectionId}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:12px;padding:2px 4px" title="Delete subsection">✕</button>
+          <button onclick="hubDeleteSub('${jsq(sub.id)}','${jsq(sub.sectionId)}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:12px;padding:2px 4px" title="Delete subsection">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px">
           ${items.map(item => hubRenderItem(item)).join('')}
         </div>
-        <button onclick="hubOpenAddItem('${sub.id}','${sub.sectionId}')" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--subtext);padding:5px 10px;border:1px dashed var(--gray2);border-radius:6px;cursor:pointer;margin-top:6px;background:none">+ Add item</button>
+        <button onclick="hubOpenAddItem('${jsq(sub.id)}','${jsq(sub.sectionId)}')" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--subtext);padding:5px 10px;border:1px dashed var(--gray2);border-radius:6px;cursor:pointer;margin-top:6px;background:none">+ Add item</button>
       </div>`;
   }
 
   function hubRenderItem(item) {
     const icon = item.type === 'link' ? '🔗' : item.type === 'file' ? '📄' : '📝';
     const badge = item.type === 'link' ? 'background:#E6F1FB;color:#185FA5' : item.type === 'file' ? 'background:#EAF3DE;color:#3B6D11' : 'background:#FAEEDA;color:#854F0B';
-    const content = item.type === 'link' ? `<a href="${escHtml(item.url||'')}" target="_blank" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.url||'')}</a>`
-      : item.type === 'file' ? `<a href="${escHtml(item.fileUrl||'')}" target="_blank" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.fileName||'')}</a>`
+    const content = item.type === 'link' ? `<a href="${escUrl(item.url||'')}" target="_blank" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.url||'')}</a>`
+      : item.type === 'file' ? `<a href="${escUrl(item.fileUrl||'')}" target="_blank" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.fileName||'')}</a>`
       : `<span style="flex:1;color:var(--navy)">${escHtml(item.text||item.label||'')}</span>`;
     return `
       <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gray1);border-radius:6px;font-size:13px">
         <span style="flex-shrink:0">${icon}</span>
         ${content}
-        <span style="font-size:11px;padding:2px 8px;border-radius:20px;flex-shrink:0;${badge}">${item.type}</span>
-        <button onclick="hubDeleteItem('${item.id}','${item.subId}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:13px;padding:0 2px;flex-shrink:0" title="Delete">✕</button>
+        <span style="font-size:11px;padding:2px 8px;border-radius:20px;flex-shrink:0;${badge}">${escHtml(item.type)}</span>
+        <button onclick="hubDeleteItem('${jsq(item.id)}','${jsq(item.subId)}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:13px;padding:0 2px;flex-shrink:0" title="Delete">✕</button>
       </div>`;
   }
 
@@ -12350,7 +12380,7 @@ const firebaseConfig = {
       const isAll = c === 'all';
       const label = isAll ? 'All' : c;
       const active = _docActiveCat === c;
-      return `<button class="db-attach-type-btn${active ? ' active' : ''}" onclick="docSetCat('${escHtml(c)}')">${escHtml(label)}</button>`;
+      return `<button class="db-attach-type-btn${active ? ' active' : ''}" onclick="docSetCat('${jsq(c)}')">${escHtml(label)}</button>`;
     }).join('');
   }
 
@@ -12411,9 +12441,9 @@ const firebaseConfig = {
         </div>
         ${uploadedStr ? `<div style="font-size:11px;color:var(--subtext)">Uploaded ${uploadedStr}${d.uploadedBy ? ' · ' + escHtml(d.uploadedBy) : ''}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
-          <button class="btn btn-sm btn-gold" style="font-size:12px" onclick="docPreview('${d.id}')">👁 Preview</button>
-          <a class="btn btn-sm btn-outline" style="font-size:12px;text-decoration:none;color:var(--navy)" href="${escHtml(d.url)}" download="${escHtml(d.fileName||d.title)}" target="_blank">⬇ Download</a>
-          ${canDelete ? `<button class="btn btn-sm btn-danger" style="font-size:11px;margin-left:auto" onclick="docDelete('${d.id}','${escHtml(d.storagePath||'')}','${escHtml(d.title)}')">🗑</button>` : ''}
+          <button class="btn btn-sm btn-gold" style="font-size:12px" onclick="docPreview('${jsq(d.id)}')">👁 Preview</button>
+          <a class="btn btn-sm btn-outline" style="font-size:12px;text-decoration:none;color:var(--navy)" href="${escUrl(d.url)}" download="${escHtml(d.fileName||d.title)}" target="_blank">⬇ Download</a>
+          ${canDelete ? `<button class="btn btn-sm btn-danger" style="font-size:11px;margin-left:auto" onclick="docDelete('${jsq(d.id)}','${jsq(d.storagePath||'')}','${jsq(d.title)}')">🗑</button>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -12507,9 +12537,9 @@ const firebaseConfig = {
     dl.download = d.fileName || d.title;
     const body = document.getElementById('doc-preview-body');
     if (ext === 'pdf') {
-      body.innerHTML = `<iframe src="${escHtml(d.url)}" style="width:100%;height:100%;border:none"></iframe>`;
+      body.innerHTML = `<iframe src="${escUrl(d.url)}" style="width:100%;height:100%;border:none"></iframe>`;
     } else if (['png','jpg','jpeg','gif','webp'].includes(ext)) {
-      body.innerHTML = `<img src="${escHtml(d.url)}" style="max-width:100%;max-height:100%;object-fit:contain;padding:20px"/>`;
+      body.innerHTML = `<img src="${escUrl(d.url)}" style="max-width:100%;max-height:100%;object-fit:contain;padding:20px"/>`;
     } else if (['doc','docx','xls','xlsx','ppt','pptx'].includes(ext)) {
       const viewerUrl = 'https://docs.google.com/viewer?url=' + encodeURIComponent(d.url) + '&embedded=true';
       body.innerHTML = '<div style="width:100%;height:100%;display:flex;flex-direction:column">' +
@@ -12521,7 +12551,7 @@ const firebaseConfig = {
         <div style="font-size:56px;margin-bottom:16px">📄</div>
         <div style="font-weight:700;font-size:16px;margin-bottom:8px">${escHtml(d.title)}</div>
         <div style="font-size:13px;margin-bottom:20px">This file type cannot be previewed in the browser.</div>
-        <a class="btn btn-gold" href="${escHtml(d.url)}" download="${escHtml(d.fileName||d.title)}" target="_blank" style="text-decoration:none">⬇ Download to view</a>
+        <a class="btn btn-gold" href="${escUrl(d.url)}" download="${escHtml(d.fileName||d.title)}" target="_blank" style="text-decoration:none">⬇ Download to view</a>
       </div>`;
     }
     openModal('doc-preview-modal');
@@ -12560,7 +12590,7 @@ const firebaseConfig = {
     list.innerHTML = _docCategories.map(c => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gray1);border-radius:8px">
         <span style="font-size:13px;font-weight:600">${escHtml(c)}</span>
-        <button class="btn btn-sm btn-danger" style="font-size:11px" onclick="docRemoveCategory('${escHtml(c)}')">Remove</button>
+        <button class="btn btn-sm btn-danger" style="font-size:11px" onclick="docRemoveCategory('${jsq(c)}')">Remove</button>
       </div>`).join('');
   }
 
@@ -12703,7 +12733,7 @@ const firebaseConfig = {
       if (items.length === 0) {
         infoEl.innerHTML = `<div style="color:var(--subtext);font-size:13px">No daily information added yet.</div>`;
       } else {
-        infoEl.innerHTML = `<ul class="db-dotpoint-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+        infoEl.innerHTML = `<ul class="db-dotpoint-list">${items.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>`;
       }
 
       // Attachments
@@ -12715,7 +12745,7 @@ const firebaseConfig = {
         attachList.innerHTML = attachments.map(a => {
           const icon = a.type === 'pdf' ? '📄' : a.type === 'url' ? '🔗' : '🖼️';
           const label = escHtml(a.label || a.name || 'Attachment');
-          return `<a class="db-attach-chip" href="${escHtml(a.url)}" target="_blank" rel="noopener">
+          return `<a class="db-attach-chip" href="${escUrl(a.url)}" target="_blank" rel="noopener">
             <span class="attach-icon">${icon}</span>
             <span class="attach-label">${label}</span>
           </a>`;

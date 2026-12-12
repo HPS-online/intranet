@@ -5909,6 +5909,7 @@ const firebaseConfig = {
   window.plannerChangeWeek  = plannerChangeWeek;
   window.plannerGoToday     = plannerGoToday;
   window._ttShowPaneModule  = function(pane) {
+    trackEvent('timetable_view', { timetable: pane });
     document.querySelectorAll('.tt-pane').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tt-tab').forEach(t => t.classList.remove('active'));
     const paneEl = document.getElementById('tt-' + pane);
@@ -6640,7 +6641,7 @@ const firebaseConfig = {
 
       const nameEl = t.type === 'pdf'
         ? (t.pdfUrl
-            ? `<a href="${escUrl(t.pdfUrl)}" target="_blank" rel="noopener" class="tt-list-name tt-list-name-link">${escHtml(t.name)}</a>`
+            ? `<a href="${escUrl(t.pdfUrl)}" target="_blank" rel="noopener" data-track="site_timetable" data-track-name="${escHtml(t.name)}" class="tt-list-name tt-list-name-link">${escHtml(t.name)}</a>`
             : `<span class="tt-list-name" style="color:var(--subtext)">${escHtml(t.name)}</span>`)
         : `<span class="tt-list-name tt-list-name-link" onclick="ttToggleExpand('${jsq(t.id)}')" style="cursor:pointer">${escHtml(t.name)}</span>`;
 
@@ -7101,7 +7102,7 @@ const firebaseConfig = {
           <div class="tt-person-role">${escHtml(p.role||'')}</div>
         </div>
         ${p.pdfUrl
-          ? `<a href="${escUrl(p.pdfUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-size:12px;text-align:center">📄 View Timetable</a>`
+          ? `<a href="${escUrl(p.pdfUrl)}" target="_blank" rel="noopener" data-track="individual_timetable" data-track-name="${escHtml(p.role||'')}" class="btn btn-primary btn-sm" style="font-size:12px;text-align:center">📄 View Timetable</a>`
           : `<span class="tt-no-pdf">No PDF uploaded yet.</span>`}
         <div class="tt-person-updated">${updStr}</div>
         ${currentIsAdmin ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--gray2);padding-top:10px;margin-top:2px">${adminBtns}</div>` : ''}
@@ -7732,10 +7733,34 @@ const firebaseConfig = {
     }
     if (view === 'home') renderHomeView();
     // GA4 module tracking
-    if (typeof gtag === 'function') {
-      gtag('event', 'module_view', { module_name: view });
-    }
+    trackEvent('module_view', { module_name: view });
   }
+
+  // ══════════════════════════════════════
+  // USAGE TRACKING (Google Analytics 4)
+  // ══════════════════════════════════════
+  // Records which parts of HPS Online staff use. Events and the custom dimensions
+  // they need (Analytics → Admin → Data display → Custom definitions):
+  //   module_view      → module_name   (which section: home, daybook, timetables…)
+  //   timetable_view   → timetable     (which timetable tab: yard-duty, specialist…)
+  //   hub_section_view → hub_section   (which Hub section was opened)
+  //   content_open     → content_type + content_name (which Hub link/file, document
+  //                      or timetable PDF was opened)
+  // No personal details are sent — only section and item names.
+  function trackEvent(name, params) {
+    try {
+      if (typeof gtag !== 'function') return;
+      const clean = {};
+      Object.keys(params || {}).forEach(k => { clean[k] = String(params[k] ?? '').slice(0, 100); });
+      gtag('event', name, clean);
+    } catch (e) { /* tracking must never break the site */ }
+  }
+
+  // Any link with data-track="type" data-track-name="name" is recorded when clicked.
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('[data-track]');
+    if (a) trackEvent('content_open', { content_type: a.dataset.track, content_name: a.dataset.trackName || '' });
+  }, true);
 
   function ticketsShowTab(tab) {
     document.getElementById('tkt-panel-all').style.display     = tab === 'all'     ? '' : 'none';
@@ -12102,8 +12127,8 @@ const firebaseConfig = {
   function hubRenderItem(item) {
     const icon = item.type === 'link' ? '🔗' : item.type === 'file' ? '📄' : '📝';
     const badge = item.type === 'link' ? 'background:#E6F1FB;color:#185FA5' : item.type === 'file' ? 'background:#EAF3DE;color:#3B6D11' : 'background:#FAEEDA;color:#854F0B';
-    const content = item.type === 'link' ? `<a href="${escUrl(item.url||'')}" target="_blank" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.url||'')}</a>`
-      : item.type === 'file' ? `<a href="${escUrl(item.fileUrl||'')}" target="_blank" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.fileName||'')}</a>`
+    const content = item.type === 'link' ? `<a href="${escUrl(item.url||'')}" target="_blank" data-track="hub_link" data-track-name="${escHtml(item.label||item.url||'')}" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.url||'')}</a>`
+      : item.type === 'file' ? `<a href="${escUrl(item.fileUrl||'')}" target="_blank" data-track="hub_file" data-track-name="${escHtml(item.label||item.fileName||'')}" style="color:var(--navy);text-decoration:none;flex:1">${escHtml(item.label||item.fileName||'')}</a>`
       : `<span style="flex:1;color:var(--navy)">${escHtml(item.text||item.label||'')}</span>`;
     return `
       <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gray1);border-radius:6px;font-size:13px">
@@ -12120,6 +12145,10 @@ const firebaseConfig = {
     const isOpen = body.style.display !== 'none';
     body.style.display = isOpen ? 'none' : '';
     chev.style.transform = isOpen ? '' : 'rotate(180deg)';
+    if (!isOpen) {
+      const sec = _hubSections.find(s => s.id === id);
+      trackEvent('hub_section_view', { hub_section: sec ? sec.title : id });
+    }
   }
 
   // ── Section CRUD ──
@@ -12442,7 +12471,7 @@ const firebaseConfig = {
         ${uploadedStr ? `<div style="font-size:11px;color:var(--subtext)">Uploaded ${uploadedStr}${d.uploadedBy ? ' · ' + escHtml(d.uploadedBy) : ''}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
           <button class="btn btn-sm btn-gold" style="font-size:12px" onclick="docPreview('${jsq(d.id)}')">👁 Preview</button>
-          <a class="btn btn-sm btn-outline" style="font-size:12px;text-decoration:none;color:var(--navy)" href="${escUrl(d.url)}" download="${escHtml(d.fileName||d.title)}" target="_blank">⬇ Download</a>
+          <a class="btn btn-sm btn-outline" style="font-size:12px;text-decoration:none;color:var(--navy)" href="${escUrl(d.url)}" download="${escHtml(d.fileName||d.title)}" target="_blank" data-track="document" data-track-name="${escHtml(d.title)}">⬇ Download</a>
           ${canDelete ? `<button class="btn btn-sm btn-danger" style="font-size:11px;margin-left:auto" onclick="docDelete('${jsq(d.id)}','${jsq(d.storagePath||'')}','${jsq(d.title)}')">🗑</button>` : ''}
         </div>
       </div>`;
@@ -12530,10 +12559,11 @@ const firebaseConfig = {
     if (!d) return;
     const ext = (d.fileName || '').split('.').pop().toLowerCase();
     document.getElementById('doc-preview-title').textContent = d.title;
+    trackEvent('content_open', { content_type: 'document', content_name: d.title });
     const uploadedStr = d.uploadedAt?.toDate ? formatDate(d.uploadedAt.toDate()) : '';
     document.getElementById('doc-preview-meta').textContent = [d.category, uploadedStr ? 'Uploaded ' + uploadedStr : ''].filter(Boolean).join(' · ');
     const dl = document.getElementById('doc-preview-download');
-    dl.href = d.url;
+    dl.href = safeUrl(d.url);
     dl.download = d.fileName || d.title;
     const body = document.getElementById('doc-preview-body');
     if (ext === 'pdf') {

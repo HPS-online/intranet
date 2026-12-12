@@ -2400,10 +2400,31 @@
       <div class="auth-form-title">Sign In</div>
       <div class="auth-form-subtitle">Use your <strong>@schools.sa.edu.au</strong> email address</div>
 
+      <!-- Choose-your-password form: shown on first sign-in with a temporary password -->
+      <div id="set-password-form" class="auth-form" style="display:none">
+        <div style="background:#f0f4ff;border:1px solid #c7d7f9;border-radius:8px;padding:12px 14px;font-size:13px;color:#3a4a7a">
+          <strong>Welcome!</strong> You've signed in with a temporary password. Please choose your own password to continue.
+        </div>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="setpw-new" placeholder="At least 8 characters" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input type="password" id="setpw-confirm" placeholder="Repeat your new password" autocomplete="new-password" />
+        </div>
+        <div id="setpw-error" style="display:none" class="error-msg"></div>
+        <button class="btn btn-primary" id="setpw-btn" onclick="doSetPassword()">Save Password &amp; Continue</button>
+        <p style="font-size:12px;text-align:center">
+          <a href="#" onclick="doLogout();return false;" style="color:var(--navy);text-decoration:none">Cancel and sign out</a>
+        </p>
+      </div>
+
       <div id="login-form" class="auth-form">
 
-        <!-- First time link -->
-        <p style="font-size:12px;text-align:center;margin-bottom:-4px">
+        <!-- First time link — HIDDEN Dec 2026: admins now create logins from the Admin page
+             (see issueStaffLogin). Kept here so it can be restored if ever needed. -->
+        <p id="first-time-link" style="display:none;font-size:12px;text-align:center;margin-bottom:-4px">
           <a href="#" onclick="showFirstTimeSetup();return false;" style="color:var(--navy);font-weight:600;text-decoration:none">First time logging in? Set up your account</a>
         </p>
 
@@ -5523,7 +5544,7 @@
     <div class="modal-body">
       <div class="new-ticket-form">
         <div class="auth-hint" style="margin-bottom:4px">
-          📧 Enter the staff member's school email. They'll receive an email to set their password.
+          📧 Enter the staff member's school email. This creates their login and emails them a temporary password. They'll choose their own password the first time they sign in.
         </div>
         <div class="form-group">
           <label>Full Name</label>
@@ -5703,7 +5724,10 @@
     createUserWithEmailAndPassword,
     signOut,
     sendPasswordResetEmail,
-    onAuthStateChanged
+    onAuthStateChanged,
+    updatePassword,
+    initializeAuth,
+    inMemoryPersistence
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import {
     getFirestore,
@@ -5859,6 +5883,7 @@ const firebaseConfig = {
   window.openNewTicketModal = openNewTicketModal;
   window.openAddUserModal   = openAddUserModal;
   window.addStaffUser       = addStaffUser;
+  window._doSetPasswordModule = doSetPassword;
   window.removeStaffUser    = removeStaffUser;
   window.toggleAdminRole    = toggleAdminRole;
   window.closeModal         = closeModal;
@@ -7283,31 +7308,13 @@ const firebaseConfig = {
         return;
       }
 
-      console.log('LOGIN SUCCESS — role:', allowed.role);
-      currentUser    = user;
-      currentIsAdmin = allowed.role === 'admin';
-      currentIsLeadershipMember = await checkLeadershipAccess(user.email);
+      // 4. First sign-in with a temporary password? They choose their own password first.
+      if (await hasPendingInvite(user.email)) {
+        showSetPasswordForm(user, allowed);
+        return;
+      }
 
-      // Record last login time
-      try {
-        await updateDoc(doc(db, 'allowed_users', user.email.toLowerCase()), {
-          lastLogin: serverTimestamp()
-        });
-      } catch(e) { /* non-fatal */ }
-
-      document.getElementById('auth-screen').style.display = 'none';
-      document.getElementById('app-screen').style.display  = 'block';
-      document.getElementById('topbar-name').textContent   = allowed.name || user.displayName || user.email;
-
-      document.getElementById('nav-admin').style.display = currentIsAdmin ? '' : 'none';
-      document.getElementById('nav-leadership').style.display = currentIsLeadershipMember ? '' : 'none';
-
-      setGreeting();
-      loadAllTickets();
-      ticketRoutingLoad();
-      setupReportDropdowns();
-      showView('home');
-      ttLoadYardDutyLive(); // pre-load so it's ready the moment Timetables is opened
+      await enterApp(user, allowed);
 
     } else {
       console.log('AUTH STATE: signed out');
@@ -7316,6 +7323,7 @@ const firebaseConfig = {
       currentIsLeadershipMember = false;
       document.getElementById('auth-screen').style.display = 'flex';
       document.getElementById('app-screen').style.display  = 'none';
+      hideSetPasswordForm();
     }
   });
 
@@ -7358,6 +7366,217 @@ const firebaseConfig = {
         });
       }
     } catch(e) { /* silent — may fail on first load before rules propagate */ }
+  }
+
+  // Shows the main app once someone is signed in and approved.
+  async function enterApp(user, allowed) {
+    console.log('LOGIN SUCCESS — role:', allowed.role);
+    currentUser    = user;
+    currentIsAdmin = allowed.role === 'admin';
+    currentIsLeadershipMember = await checkLeadershipAccess(user.email);
+
+    // Record last login time
+    try {
+      await updateDoc(doc(db, 'allowed_users', user.email.toLowerCase()), {
+        lastLogin: serverTimestamp()
+      });
+    } catch(e) { /* non-fatal */ }
+
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display  = 'block';
+    document.getElementById('topbar-name').textContent   = allowed.name || user.displayName || user.email;
+
+    document.getElementById('nav-admin').style.display = currentIsAdmin ? '' : 'none';
+    document.getElementById('nav-leadership').style.display = currentIsLeadershipMember ? '' : 'none';
+
+    setGreeting();
+    loadAllTickets();
+    ticketRoutingLoad();
+    setupReportDropdowns();
+    showView('home');
+    ttLoadYardDutyLive(); // pre-load so it's ready the moment Timetables is opened
+  }
+
+  // ══════════════════════════════════════
+  // STAFF LOGINS — created by admins
+  // ══════════════════════════════════════
+  // How it works (Dec 2026):
+  //  1. An admin adds a staff member (Admin → Add Staff Account), or clicks
+  //     "📧 Send login" next to someone in the staff list.
+  //  2. The site creates their Firebase login straight away with a temporary password,
+  //     saves it in pending_invites/{email} (only admins can read these), and emails it
+  //     to them with EmailJS.
+  //  3. On first sign-in the site finds the pending invite and asks them to choose their
+  //     own password. Once saved, the pending invite is deleted.
+  // Why not a password-reset link? Microsoft Defender Safe Links on @schools.sa.edu.au
+  // pre-clicks and burns single-use Firebase links. A temporary password can't be burned.
+  // NOTE: "sign-up" must stay ENABLED in Firebase Authentication settings for step 2 to work.
+  // Security comes from the Firestore rules: a login with no allowed_users record gets nothing.
+
+  let _accountCreatorAuth = null;
+  function accountCreatorAuth() {
+    // A second, separate Firebase connection used only to create accounts, so the admin
+    // stays signed in as themselves. It stores nothing in the browser (in-memory only).
+    if (!_accountCreatorAuth) {
+      const creatorApp = initializeApp(firebaseConfig, 'account-creator');
+      _accountCreatorAuth = initializeAuth(creatorApp, { persistence: inMemoryPersistence });
+    }
+    return _accountCreatorAuth;
+  }
+
+  // Easy-to-type temporary password, e.g. "Koala-Harbour-Amber-42"
+  function makeTempPassword() {
+    const words = ['Koala','Wombat','Gumtree','Possum','Kookaburra','Emu','Wattle','Echidna',
+      'Platypus','Dingo','Magpie','Galah','Banksia','Quokka','Numbat','Bilby','Rosella','Lorikeet',
+      'Kelpie','Cockatoo','Dolphin','Penguin','Turtle','Pelican','Gecko','Robin','Finch','Heron',
+      'Otter','Falcon','Comet','Rocket','Harbour','Meadow','River','Summit','Canyon','Island',
+      'Forest','Beacon','Lantern','Compass','Anchor','Garden','Orchard','Valley','Ridge','Breeze',
+      'Thunder','Sunset','Maple','Cedar','Willow','Acorn','Pebble','Marble','Copper','Silver',
+      'Amber','Indigo','Saffron','Coral','Jade','Ivory'];
+    const r = new Uint32Array(4);
+    crypto.getRandomValues(r);
+    const pick = i => words[r[i] % words.length];
+    return `${pick(0)}-${pick(1)}-${pick(2)}-${String(r[3] % 100).padStart(2, '0')}`;
+  }
+
+  async function sendLoginEmail(name, email, tempPassword) {
+    try {
+      if (typeof emailjs === 'undefined') return false;
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_name:   name,
+        to_email:  email,
+        from_name: 'Highbury Primary School',
+        subject:   'Your HPS Online login',
+        message:   `Hi ${name},\n\nAn account has been created for you on HPS Online, the Highbury Primary School staff intranet.\n\nTo sign in:\n1. Go to https://hps-online.github.io/intranet/\n2. Enter your school email: ${email}\n3. Enter this temporary password: ${tempPassword}\n4. You'll then be asked to choose your own password.\n\nIf you have any trouble, please contact an HPS Online admin (e.g. Nouman Haider, ICT).\n\nWelcome aboard!`
+      }, EMAILJS_PUBLIC_KEY);
+      return true;
+    } catch (e) {
+      console.warn('Login email failed:', e);
+      return false;
+    }
+  }
+
+  // Creates a login, or re-sends the temporary password if they haven't signed in yet.
+  // Returns { status: 'created' | 'resent' | 'has-own-password', tempPassword, emailSent }
+  async function issueStaffLogin(email, name) {
+    email = email.toLowerCase();
+    const inviteRef = doc(db, 'pending_invites', email);
+
+    // Already invited but hasn't chosen a password yet → re-send the same temporary password
+    const existing = await getDoc(inviteRef);
+    if (existing.exists()) {
+      const tempPassword = existing.data().tempPassword;
+      const emailSent = await sendLoginEmail(name, email, tempPassword);
+      return { status: 'resent', tempPassword, emailSent };
+    }
+
+    // Save the invite first, so the temporary password can't be lost
+    const tempPassword = makeTempPassword();
+    await setDoc(inviteRef, {
+      email, name, tempPassword,
+      createdBy: currentUser.email,
+      createdAt: serverTimestamp()
+    });
+
+    try {
+      const creator = accountCreatorAuth();
+      await createUserWithEmailAndPassword(creator, email, tempPassword);
+      await signOut(creator);
+    } catch (e) {
+      await deleteDoc(inviteRef).catch(() => {});
+      if (e.code === 'auth/email-already-in-use') return { status: 'has-own-password' };
+      throw e;
+    }
+
+    const emailSent = await sendLoginEmail(name, email, tempPassword);
+    return { status: 'created', tempPassword, emailSent };
+  }
+
+  // Plain-text summary of what happened, for the admin
+  function loginResultText(name, email, result) {
+    if (result.status === 'has-own-password') {
+      return `${name} already has their own HPS Online password, so no new one was sent. ` +
+        `If they've forgotten it, they can use "Forgot password" on the sign-in page. ` +
+        `(If this is a brand-new staff member, ask Nouman or Daniel to check Firebase Authentication for an unexpected account.)`;
+    }
+    const verb = result.status === 'resent' ? 're-sent' : 'created';
+    if (result.emailSent) {
+      return `Login ${verb} for ${name}. Their temporary password has been emailed to ${email}. ` +
+        `If the email doesn't arrive, give them this temporary password: ${result.tempPassword}`;
+    }
+    return `Login ${verb} for ${name}, but the email didn't send. ` +
+      `Please give them this temporary password: ${result.tempPassword}`;
+  }
+
+  async function hasPendingInvite(email) {
+    try {
+      const snap = await getDoc(doc(db, 'pending_invites', email.toLowerCase()));
+      return snap.exists();
+    } catch (e) { return false; }
+  }
+
+  let _setPwUser = null, _setPwAllowed = null;
+
+  function showSetPasswordForm(user, allowed) {
+    _setPwUser = user;
+    _setPwAllowed = allowed;
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display  = 'none';
+    document.getElementById('login-form').style.display  = 'none';
+    document.getElementById('set-password-form').style.display = 'flex';
+    const title = document.querySelector('.auth-form-title');
+    if (title) title.textContent = 'Choose Your Password';
+    document.getElementById('setpw-new').focus();
+  }
+
+  function hideSetPasswordForm() {
+    const form  = document.getElementById('set-password-form');
+    const login = document.getElementById('login-form');
+    const title = document.querySelector('.auth-form-title');
+    if (form)  form.style.display  = 'none';
+    if (login) login.style.display = 'flex';
+    if (title) title.textContent   = 'Sign In';
+    _setPwUser = null;
+    _setPwAllowed = null;
+  }
+
+  async function doSetPassword() {
+    hideEl('setpw-error');
+    const pass    = document.getElementById('setpw-new').value;
+    const confirm = document.getElementById('setpw-confirm').value;
+    if (!_setPwUser)      { showAuthError('setpw-error', 'Please sign in again.'); return; }
+    if (pass.length < 8)  { showAuthError('setpw-error', 'Password must be at least 8 characters.'); return; }
+    if (pass !== confirm) { showAuthError('setpw-error', 'Passwords do not match.'); return; }
+
+    const btn = document.getElementById('setpw-btn');
+    btn.disabled = true;
+    const inviteRef = doc(db, 'pending_invites', _setPwUser.email.toLowerCase());
+    try {
+      const invite = await getDoc(inviteRef);
+      if (invite.exists() && invite.data().tempPassword === pass) {
+        showAuthError('setpw-error', 'Please choose a new password, not the temporary one.');
+        btn.disabled = false;
+        return;
+      }
+      await updatePassword(_setPwUser, pass);
+      await deleteDoc(inviteRef).catch(e => console.warn('Could not clear pending invite:', e));
+
+      const user = _setPwUser, allowed = _setPwAllowed;
+      hideSetPasswordForm();
+      document.getElementById('setpw-new').value = '';
+      document.getElementById('setpw-confirm').value = '';
+      btn.disabled = false;
+      showToast('Password saved — welcome to HPS Online!', 'success');
+      await enterApp(user, allowed);
+    } catch (e) {
+      console.error('Set password failed:', e);
+      btn.disabled = false;
+      if (e.code === 'auth/requires-recent-login') {
+        showAuthError('setpw-error', 'Please sign out and sign in again with your temporary password, then try again.');
+      } else {
+        showAuthError('setpw-error', friendlyAuthError(e.code));
+      }
+    }
   }
 
   // ══════════════════════════════════════
@@ -9013,7 +9232,7 @@ const firebaseConfig = {
             <td>${lastLoginCell}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap">
               ${!isMe ? `
-                <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;font-size:11px" onclick="resendInvite('${escHtml(u.email)}','${escHtml(u.name||u.email)}')" title="Resend password setup email">📧 Resend</button>
+                <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;font-size:11px" onclick="resendInvite('${escHtml(u.email)}','${escHtml(u.name||u.email)}')" title="Create their login, or re-send their temporary password">📧 Send login</button>
                 <button class="btn btn-sm btn-outline" onclick="toggleAdminRole('${u.email}','${u.role}')">
                   ${u.role === 'admin' ? 'Make Staff' : 'Make Admin'}
                 </button>
@@ -9029,26 +9248,14 @@ const firebaseConfig = {
   }
 
   async function resendInvite(email, name) {
-    if (!confirm(`Send invitation email to ${name} (${email})?\n\nThey will receive a link to the intranet with instructions to set up their password.`)) return;
+    if (!confirm(`Send HPS Online login details to ${name} (${email})?\n\nIf they don't have a login yet, one will be created and a temporary password emailed to them.`)) return;
     try {
-      // Use EmailJS to send a custom invite — Firebase sendPasswordResetEmail only works
-      // if the account already exists in Firebase Auth. New staff won't have one yet,
-      // so we send a manual invite via EmailJS directing them to use Forgot Password.
-      if (typeof emailjs === 'undefined') {
-        showToast('EmailJS not loaded — check your internet connection.', 'error');
-        return;
-      }
-      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        to_name:    name,
-        to_email:   email,
-        from_name:  'Highbury Primary School',
-        subject:    'Welcome to the Highbury Primary Staff Intranet',
-        message:    `Hi ${name},\n\nYou have been added to the Highbury Primary School Staff Intranet.\n\nTo get started:\n1. Visit https://hps-online.github.io/intranet/\n2. Click "Forgot Password?" and enter your school email address (${email})\n3. Check your email for a password reset link from Firebase\n4. Set your password and log in\n\nIf you have any trouble, please contact Daniel Botten or Nouman Haider.\n\nWelcome aboard!`
-      }, EMAILJS_PUBLIC_KEY);
-      showToast(`Invitation sent to ${name}.`, 'success');
-    } catch(e) {
-      console.error('Invite email error:', e);
-      showToast('Failed to send invite: ' + (e.text || e.message || 'Unknown error'), 'error');
+      const result = await issueStaffLogin(email, name);
+      alert(loginResultText(name, email, result));
+      loadAdminUsers();
+    } catch (e) {
+      console.error('Send login error:', e);
+      showToast('Could not send login: ' + (e.code || e.message || 'Unknown error'), 'error');
     }
   }
   window.resendInvite = resendInvite;
@@ -9513,25 +9720,21 @@ const firebaseConfig = {
         addedAt: serverTimestamp()
       });
 
-      // Send custom EmailJS invite — Firebase sendPasswordResetEmail silently fails
-      // for accounts that don't yet exist in Firebase Auth. Direct them to Forgot Password.
+      // Create their login and email them a temporary password (see issueStaffLogin)
+      let result;
       try {
-        if (typeof emailjs !== 'undefined') {
-          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-            to_name:    name,
-            to_email:   email,
-            from_name:  'Highbury Primary School',
-            subject:    'Welcome to the Highbury Primary Staff Intranet',
-            message:    `Hi ${name},\n\nYou have been added to the Highbury Primary School Staff Intranet.\n\nTo get started:\n1. Visit https://hps-online.github.io/intranet/\n2. Click "Forgot Password?" and enter your school email address (${email})\n3. Check your email for a password reset link from Firebase\n4. Set your password and log in\n\nIf you have any trouble, please contact Daniel Botten or Nouman Haider.\n\nWelcome aboard!`
-          }, EMAILJS_PUBLIC_KEY);
-        }
-      } catch(emailErr) {
-        console.warn('Invite email failed (user still added):', emailErr);
+        result = await issueStaffLogin(email, name);
+      } catch (loginErr) {
+        console.error('Login creation failed:', loginErr);
+        showEl('add-user-error');
+        document.getElementById('add-user-error').textContent =
+          `${name} was added to the staff list, but their login couldn't be created (${loginErr.code || loginErr.message}). Use the 📧 Send login button in the staff list to try again.`;
+        loadAdminUsers();
+        return;
       }
 
       showEl('add-user-success');
-      document.getElementById('add-user-success').textContent =
-        `✅ ${name} added and invitation email sent to ${email}.`;
+      document.getElementById('add-user-success').textContent = '✅ ' + loginResultText(name, email, result);
 
       // Refresh user list
       loadAdminUsers();
@@ -12589,6 +12792,7 @@ const firebaseConfig = {
   }
   function doLogout() { if (window._doLogoutModule) window._doLogoutModule(); }
   function doReset()  { if (window._doResetModule)  window._doResetModule(); }
+  function doSetPassword() { if (window._doSetPasswordModule) window._doSetPasswordModule(); }
 
   // ── MOBILE NAV ──
   function openMobileNav() {

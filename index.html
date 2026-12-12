@@ -2501,6 +2501,7 @@
     <button class="nav-btn" onclick="showView('planner');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📅 Planner</button>
     <button class="nav-btn" onclick="showView('timetables');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📆 Timetables</button>
     <button class="nav-btn" onclick="showView('tickets');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🎫 Lodge a Ticket</button>
+    <button class="nav-btn" onclick="showView('leave');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏖️ Leave Request</button>
     <button class="nav-btn" onclick="showView('meetings');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📝 Meetings</button>
     <button class="nav-btn" onclick="showView('hub');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏫 Highbury Hub</button>
     <button class="nav-btn" onclick="showView('suggest');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">💡 Suggest an Edit</button>
@@ -2528,6 +2529,7 @@
         <button class="nav-btn" onclick="showView('planner')">Planner</button>
         <button class="nav-btn" onclick="showView('timetables')">Timetables</button>
         <button class="nav-btn" onclick="showView('tickets')">Lodge a Ticket</button>
+        <button class="nav-btn" onclick="showView('leave')">Leave Request</button>
         <button class="nav-btn" onclick="showView('meetings')">Meetings</button>
         <button class="nav-btn" onclick="showView('hub')">Highbury Hub</button>
         <button class="nav-btn" onclick="showView('suggest')">Suggest an Edit</button>
@@ -4773,6 +4775,7 @@
         <a href="#admin-ensembles" class="tt-tab" style="text-decoration:none">🎵 Ensembles</a>
         <a href="#admin-nit"       class="tt-tab" style="text-decoration:none">💰 NIT</a>
         <a href="#admin-routing"   class="tt-tab" style="text-decoration:none">🎫 Ticket Routing</a>
+        <a href="#admin-leave"     class="tt-tab" style="text-decoration:none">🏖️ Leave</a>
         <!-- SP admin nav hidden - managed via timetable view -->
         <a href="#admin-users"     class="tt-tab" style="text-decoration:none">👥 Users</a>
       </div>
@@ -4963,6 +4966,19 @@
           </div>
         </div>
         <div id="routing-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
+      </div>
+
+      <!-- ── LEAVE REQUEST NOTIFICATIONS ── -->
+      <div id="admin-leave" style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:24px;border-left:4px solid #0ea5e9">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:0.3px">🏖️ Leave Request Notifications</div>
+            <div style="font-size:12px;color:var(--subtext);margin-top:3px">These people are emailed when someone submits or cancels a leave request. Separate several emails with commas.</div>
+          </div>
+          <button class="btn btn-gold" onclick="leaveSettingsSave()" style="flex-shrink:0">💾 Save</button>
+        </div>
+        <input type="text" id="leave-recipients" class="form-input" placeholder="name@schools.sa.edu.au, name2@schools.sa.edu.au" autocapitalize="off">
+        <div id="leave-settings-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
       </div>
 
       <div id="admin-users" class="tickets-table-wrap">
@@ -5357,6 +5373,88 @@
           </div>
         </div>
         <div id="doc-preview-body" style="height:calc(92vh - 70px);overflow:auto;background:#f0f0f0;display:flex;align-items:center;justify-content:center"></div>
+      </div>
+    </div>
+
+    <!-- ══ LEAVE REQUEST (Stage 1: form, notifications, my requests) ══ -->
+    <div id="view-leave" class="view">
+      <div class="page-header">
+        <h2>Leave Request</h2>
+        <p>Let leadership know you'll be away so your class and duties can be covered.</p>
+      </div>
+
+      <div style="background:#fff8e6;border:1px solid #f5d48a;border-left:4px solid var(--gold);border-radius:8px;padding:12px 16px;font-size:13px;color:#5c4400;margin-bottom:20px;line-height:1.5">
+        <strong>Please note:</strong> this notifies leadership so you can be covered. It doesn't replace applying for your leave in <strong>EIK</strong>. PD requests are discussed at Leadership Meetings before approval.
+      </div>
+
+      <div class="suggest-form-card">
+        <h3>New Request</h3>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div>
+            <label class="form-label">Type *</label>
+            <select id="leave-type" class="form-input" style="max-width:380px" onchange="leaveTypeChanged()">
+              <option value="">Choose…</option>
+              <optgroup label="Leave">
+                <option>Sick leave</option>
+                <option>Special leave</option>
+                <option>Unpaid leave</option>
+                <option>Retention leave</option>
+                <option>Long service leave</option>
+                <option>Professional development</option>
+                <option>Release day (early career, PE, music…)</option>
+                <option>Day in lieu</option>
+              </optgroup>
+              <optgroup label="Off-site activity">
+                <option>Excursion</option>
+                <option>Camp</option>
+                <option>SAPSASA</option>
+              </optgroup>
+            </select>
+            <div id="leave-type-hint" style="display:none;font-size:12px;color:var(--subtext);margin-top:6px;line-height:1.5"></div>
+          </div>
+
+          <div>
+            <label class="form-label">Date(s) *</label>
+            <div id="leave-dates" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
+            <button type="button" class="btn btn-sm btn-outline" onclick="leaveAddDate()">+ Add another date</button>
+            <div id="leave-dates-hint" style="display:none;font-size:12px;color:#92400e;background:#fef3c7;border-radius:6px;padding:8px 10px;margin-top:8px;line-height:1.5"></div>
+          </div>
+
+          <div id="leave-pd-fields" style="display:none;flex-direction:column;gap:12px">
+            <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--navy);cursor:pointer">
+              <input type="checkbox" id="leave-pd-spoken" style="margin-top:3px">
+              <span>I've spoken to my line manager, and they know this request is coming *</span>
+            </label>
+            <div>
+              <label class="form-label">PD details *</label>
+              <textarea id="leave-pd-details" class="form-input" rows="3" style="resize:vertical" placeholder="Course or event name, provider, cost and any registration details"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">TRT preference (optional)</label>
+            <input type="text" id="leave-trt" class="form-input" style="max-width:380px" placeholder="Not always possible">
+          </div>
+
+          <div>
+            <label class="form-label">Note for leadership (optional)</label>
+            <textarea id="leave-note" class="form-input" rows="2" style="resize:vertical" placeholder="Anything that helps with cover, e.g. where lesson plans are. No personal details are needed."></textarea>
+          </div>
+
+          <div>
+            <button class="btn btn-gold" id="leave-submit-btn" onclick="leaveSubmit()">Submit Request</button>
+            <span id="leave-submit-status" style="font-size:13px;color:var(--subtext);margin-left:12px"></span>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px;font-weight:800;color:var(--navy);margin:8px 0 12px">My Requests</h3>
+      <div id="leave-my-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px"><div class="spinner"></div></div>
+
+      <!-- Admins only (approve/decline arrives in Stage 2) -->
+      <div id="leave-admin-wrap" style="display:none">
+        <h3 style="font-size:15px;font-weight:800;color:var(--navy);margin:8px 0 12px">All Requests <span style="font-size:12px;font-weight:600;color:var(--subtext)">(admins only)</span></h3>
+        <div id="leave-all-list" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
     </div>
 
@@ -5867,6 +5965,8 @@ const firebaseConfig = {
   let currentUser     = null;
   let currentIsAdmin  = false;
   let currentIsLeadershipMember = false;
+  let currentStaffName = '';   // name from the staff list, e.g. "Tonya Smith"
+
   let allTickets      = [];
 
   // Expose to window for onclick handlers
@@ -7374,6 +7474,7 @@ const firebaseConfig = {
     console.log('LOGIN SUCCESS — role:', allowed.role);
     currentUser    = user;
     currentIsAdmin = allowed.role === 'admin';
+    currentStaffName = allowed.name || user.displayName || user.email;
     currentIsLeadershipMember = await checkLeadershipAccess(user.email);
 
     // Record last login time
@@ -7711,17 +7812,19 @@ const firebaseConfig = {
         (view === 'documents'  && t.includes('document')) ||
         (view === 'hub'        && t.includes('hub')) ||
         (view === 'suggest'    && t.includes('suggest')) ||
+        (view === 'leave'      && t.includes('leave request')) ||
         (view === 'admin'      && t.includes('admin'))
       ) b.classList.add('active');
     });
     if (view === 'tickets')  { renderDashboard(); renderAllTickets(allTickets); setupReportDropdowns(); applyFilters(); }
-    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
+    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
     if (view === 'naplan' && !_npInited) { _npInited = true; npInitDashboard(); }
     if (view === 'meetings') meetingsInit();
     if (view === 'leadershipMeetings') lmInit();
     if (view === 'documents') docInit();
     if (view === 'hub')       hubInit();
     if (view === 'suggest')  suggestInit();
+    if (view === 'leave')    leaveInit();
     if (view === 'planner')  plannerLoad();
     if (view === 'daybook') {
       daybookCurrentDate = new Date();
@@ -9284,6 +9387,337 @@ const firebaseConfig = {
     }
   }
   window.resendInvite = resendInvite;
+
+  // ══════════════════════════════════════
+  // LEAVE REQUESTS — Stage 1 (form, notification email, my requests)
+  // ══════════════════════════════════════
+  // Staff tell leadership they'll be away so cover can be organised. This does NOT
+  // replace applying in EIK. Saved in Firestore "leave_requests":
+  //   { name, email, type, code, dates:[{date:'2027-02-03', part:'full'|'am'|'pm'}],
+  //     pdSpokenToManager, pdDetails, trtPreference, note, status, createdAt }
+  // status: 'pending' → (Stage 2) 'approved' / 'declined', or 'cancelled' by the person.
+  // Who gets emailed is set in Admin → Leave, stored in ticket_routing/leave.
+  // Firestore rules: staff create and see only their own; admins see all.
+
+  // Form choice → suggested daybook code (the approver can change it in Stage 2)
+  const LEAVE_TYPES = {
+    'Sick leave': 'Sick',
+    'Special leave': 'Special',
+    'Unpaid leave': 'UPL',
+    'Retention leave': 'RL',
+    'Long service leave': 'LSL',
+    'Professional development': 'PD',
+    'Release day (early career, PE, music…)': 'Release',
+    'Day in lieu': 'DIL',
+    'Excursion': 'Excursion',
+    'Camp': 'Camp',
+    'SAPSASA': 'SAPSASA'
+  };
+  const LEAVE_PART_LABELS = { full: 'Full day', am: 'AM only', pm: 'PM only' };
+  let _leaveInited = false;
+
+  function leaveInit() {
+    if (!_leaveInited) {
+      _leaveInited = true;
+      leaveAddDate();
+    }
+    document.getElementById('leave-admin-wrap').style.display = currentIsAdmin ? '' : 'none';
+    leaveLoadMine();
+    if (currentIsAdmin) leaveLoadAll();
+  }
+
+  // One row per date: [date] [Full day / AM / PM] [✕]
+  function leaveAddDate() {
+    const wrap = document.getElementById('leave-dates');
+    const row = document.createElement('div');
+    row.className = 'leave-date-row';
+    row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    const date = document.createElement('input');
+    date.type = 'date'; date.className = 'form-input leave-date'; date.style.maxWidth = '180px';
+    // Default a new row to the day after the previous row's date
+    const prev = wrap.querySelectorAll('.leave-date');
+    if (prev.length && prev[prev.length - 1].value) {
+      const d = new Date(prev[prev.length - 1].value + 'T00:00:00');
+      do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
+      date.value = leaveIso(d);
+    }
+    const part = document.createElement('select');
+    part.className = 'form-input leave-part'; part.style.maxWidth = '140px';
+    Object.entries(LEAVE_PART_LABELS).forEach(([v, l]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = l; part.appendChild(o);
+    });
+    const del = document.createElement('button');
+    del.type = 'button'; del.textContent = '✕'; del.title = 'Remove this date';
+    del.style.cssText = 'background:none;border:none;cursor:pointer;color:var(--red);font-size:14px;padding:4px';
+    del.addEventListener('click', () => { row.remove(); leaveRefreshDateRows(); leaveCheckHints(); });
+    date.addEventListener('change', leaveCheckHints);
+    part.addEventListener('change', leaveCheckHints);
+    row.append(date, part, del);
+    wrap.appendChild(row);
+    leaveRefreshDateRows();
+    leaveCheckHints();
+  }
+
+  // Only show ✕ when there's more than one date
+  function leaveRefreshDateRows() {
+    const rows = document.querySelectorAll('#leave-dates .leave-date-row');
+    rows.forEach(r => { r.lastChild.style.visibility = rows.length > 1 ? 'visible' : 'hidden'; });
+  }
+
+  function leaveIso(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function leaveFormatDate(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function leaveReadDates() {
+    return [...document.querySelectorAll('#leave-dates .leave-date-row')].map(r => ({
+      date: r.querySelector('.leave-date').value,
+      part: r.querySelector('.leave-part').value
+    })).filter(d => d.date);
+  }
+
+  function leaveTypeChanged() {
+    const type = document.getElementById('leave-type').value;
+    const hint = document.getElementById('leave-type-hint');
+    document.getElementById('leave-pd-fields').style.display = type === 'Professional development' ? 'flex' : 'none';
+    if (type === 'Sick leave') {
+      hint.textContent = 'Routine medical or dental appointments should be made outside school hours. Sick leave in advance is for specialist or urgent appointments.';
+      hint.style.display = 'block';
+    } else {
+      hint.style.display = 'none';
+    }
+    leaveCheckHints();
+  }
+
+  // Sick leave over more than 3 working days → a medical certificate may be requested
+  function leaveCheckHints() {
+    const type = document.getElementById('leave-type').value;
+    const hint = document.getElementById('leave-dates-hint');
+    const days = new Set(leaveReadDates().map(d => d.date)).size;
+    if (type === 'Sick leave' && days > 3) {
+      hint.textContent = 'For sick leave of more than 3 working days in a row, your site leader may request a medical certificate.';
+      hint.style.display = 'block';
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+
+  function leaveDatesText(dates) {
+    return (dates || []).map(d => `${leaveFormatDate(d.date)} — ${LEAVE_PART_LABELS[d.part] || d.part}`);
+  }
+
+  async function leaveRecipients() {
+    try {
+      const snap = await getDoc(doc(db, 'ticket_routing', 'leave'));
+      return snap.exists() ? (snap.data().recipients || '').trim() : '';
+    } catch (e) { return ''; }
+  }
+
+  async function leaveSendEmail(subject, message) {
+    const to = await leaveRecipients();
+    if (!to || typeof emailjs === 'undefined') return false;
+    try {
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_name: 'Leadership team', to_email: to, from_name: 'HPS Online', subject, message
+      }, EMAILJS_PUBLIC_KEY);
+      return true;
+    } catch (e) { console.warn('Leave email failed:', e); return false; }
+  }
+
+  async function leaveSubmit() {
+    const status = document.getElementById('leave-submit-status');
+    const type   = document.getElementById('leave-type').value;
+    const dates  = leaveReadDates();
+    const isPD   = type === 'Professional development';
+    const pdSpoken  = document.getElementById('leave-pd-spoken').checked;
+    const pdDetails = document.getElementById('leave-pd-details').value.trim();
+    const trt  = document.getElementById('leave-trt').value.trim();
+    const note = document.getElementById('leave-note').value.trim();
+    const fail = msg => { status.textContent = msg; status.style.color = 'var(--red)'; };
+
+    if (!type) return fail('Please choose a type.');
+    if (!dates.length) return fail('Please add at least one date.');
+    if (new Set(dates.map(d => d.date)).size !== dates.length) return fail('The same date is listed twice.');
+    const weekend = dates.find(d => [0, 6].includes(new Date(d.date + 'T00:00:00').getDay()));
+    if (weekend) return fail(`${leaveFormatDate(weekend.date)} is a weekend.`);
+    if (isPD && !pdSpoken) return fail('Please speak to your line manager before submitting a PD request.');
+    if (isPD && !pdDetails) return fail('Please add the PD details.');
+
+    dates.sort((a, b) => a.date.localeCompare(b.date));
+    const btn = document.getElementById('leave-submit-btn');
+    btn.disabled = true;
+    status.textContent = 'Submitting…'; status.style.color = 'var(--subtext)';
+    try {
+      const data = {
+        name: currentStaffName,
+        email: currentUser.email.toLowerCase(),
+        type, code: LEAVE_TYPES[type] || 'Other',
+        dates,
+        pdSpokenToManager: isPD ? pdSpoken : null,
+        pdDetails: isPD ? pdDetails : '',
+        trtPreference: trt,
+        note,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      };
+      await addDoc(collection(db, 'leave_requests'), data);
+
+      const lines = [
+        `New leave request from ${data.name} (${data.email})`,
+        '',
+        `Type: ${type}`,
+        'Date(s):',
+        ...leaveDatesText(dates).map(t => '  • ' + t),
+        `TRT preference: ${trt || '—'}`
+      ];
+      if (isPD) lines.push(`Spoken to line manager: Yes`, `PD details: ${pdDetails}`);
+      if (note) lines.push(`Note: ${note}`);
+      lines.push('', 'View it in HPS Online → Leave Request: https://hps-online.github.io/intranet/');
+      const firstDate = leaveFormatDate(dates[0].date) + (dates.length > 1 ? ` (+${dates.length - 1} more)` : '');
+      const emailed = await leaveSendEmail(`Leave request: ${data.name} — ${type}, ${firstDate}`, lines.join('\n'));
+
+      // Reset the form
+      document.getElementById('leave-type').value = '';
+      document.getElementById('leave-dates').innerHTML = '';
+      document.getElementById('leave-pd-spoken').checked = false;
+      document.getElementById('leave-pd-details').value = '';
+      document.getElementById('leave-trt').value = '';
+      document.getElementById('leave-note').value = '';
+      leaveAddDate();
+      leaveTypeChanged();
+
+      status.textContent = emailed ? '✅ Submitted. Leadership has been notified.'
+                                   : '✅ Submitted (no notification email was sent — check Admin → Leave).';
+      status.style.color = emailed ? 'var(--green)' : '#b45309';
+      leaveLoadMine();
+      if (currentIsAdmin) leaveLoadAll();
+    } catch (e) {
+      console.error('Leave submit failed:', e);
+      fail('Could not submit: ' + (e.code || e.message));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function leaveStatusBadge(s) {
+    const map = {
+      pending:   ['⏳ Pending',   '#fef3c7', '#92400e'],
+      approved:  ['✅ Approved',  '#d1fae5', '#065f46'],
+      declined:  ['✕ Declined',  '#fee2e2', '#991b1b'],
+      cancelled: ['Cancelled',   'var(--gray1)', 'var(--subtext)']
+    };
+    const [label, bg, fg] = map[s] || [s, 'var(--gray1)', 'var(--subtext)'];
+    return `<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:${bg};color:${fg};white-space:nowrap">${escHtml(label)}</span>`;
+  }
+
+  function leaveRenderCard(r, opts) {
+    const created = r.createdAt?.toDate ? formatDate(r.createdAt.toDate()) : '';
+    const cancelBtn = opts.canCancel && r.status === 'pending'
+      ? `<button class="btn btn-sm btn-outline" style="font-size:11px" onclick="leaveCancel('${jsq(r.id)}')">Cancel request</button>` : '';
+    return `
+      <div style="background:#fff;border:1px solid var(--gray2);border-radius:var(--radius);padding:14px 18px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-weight:700;color:var(--navy);font-size:14px">${opts.showName ? escHtml(r.name) + ' · ' : ''}${escHtml(r.type)}</div>
+            <div style="font-size:12px;color:var(--subtext);margin-top:4px;line-height:1.6">${leaveDatesText(r.dates).map(escHtml).join('<br>')}</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">${leaveStatusBadge(r.status)}${cancelBtn}</div>
+        </div>
+        ${r.trtPreference ? `<div style="font-size:12px;color:var(--subtext);margin-top:6px">TRT preference: ${escHtml(r.trtPreference)}</div>` : ''}
+        ${r.pdDetails ? `<div style="font-size:12px;color:var(--subtext);margin-top:6px">PD: ${escHtml(r.pdDetails)}</div>` : ''}
+        ${r.note ? `<div style="font-size:12px;color:var(--subtext);margin-top:6px">Note: ${escHtml(r.note)}</div>` : ''}
+        ${r.approverNote ? `<div style="font-size:12px;color:var(--navy);margin-top:6px">Leadership: ${escHtml(r.approverNote)}</div>` : ''}
+        ${created ? `<div style="font-size:11px;color:var(--subtext);margin-top:8px">Submitted ${escHtml(created)}</div>` : ''}
+      </div>`;
+  }
+
+  function leaveSortNewest(list) {
+    return list.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  }
+
+  async function leaveLoadMine() {
+    const el = document.getElementById('leave-my-list');
+    try {
+      // Filtering by email is required by the Firestore rules; sorted here to avoid needing an index
+      const snap = await getDocs(query(collection(db, 'leave_requests'), where('email', '==', currentUser.email.toLowerCase())));
+      const list = leaveSortNewest(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      el.innerHTML = list.length
+        ? list.map(r => leaveRenderCard(r, { canCancel: true })).join('')
+        : '<div class="db-empty">You haven\'t submitted any leave requests yet.</div>';
+    } catch (e) {
+      el.innerHTML = `<div class="db-empty">Could not load your requests: ${escHtml(e.message)}</div>`;
+    }
+  }
+
+  async function leaveLoadAll() {
+    const el = document.getElementById('leave-all-list');
+    el.innerHTML = '<div class="spinner"></div>';
+    try {
+      const snap = await getDocs(query(collection(db, 'leave_requests'), orderBy('createdAt', 'desc'), limit(100)));
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // Pending first, then everything else newest first
+      list.sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
+      el.innerHTML = list.length
+        ? list.map(r => leaveRenderCard(r, { showName: true })).join('')
+        : '<div class="db-empty">No leave requests yet.</div>';
+    } catch (e) {
+      el.innerHTML = `<div class="db-empty">Could not load requests: ${escHtml(e.message)}</div>`;
+    }
+  }
+
+  async function leaveCancel(id) {
+    if (!confirm('Cancel this leave request? Leadership will be emailed to let them know.')) return;
+    try {
+      const ref = doc(db, 'leave_requests', id);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) return;
+      const r = snap.data();
+      await updateDoc(ref, { status: 'cancelled', cancelledAt: serverTimestamp() });
+      await leaveSendEmail(`Leave request cancelled: ${r.name} — ${r.type}`,
+        [`${r.name} has cancelled their leave request.`, '', `Type: ${r.type}`, 'Date(s):',
+         ...leaveDatesText(r.dates).map(t => '  • ' + t)].join('\n'));
+      showToast('Request cancelled.', 'success');
+      leaveLoadMine();
+      if (currentIsAdmin) leaveLoadAll();
+    } catch (e) {
+      showToast('Could not cancel: ' + (e.code || e.message), 'error');
+    }
+  }
+
+  async function leaveSettingsLoad() {
+    const el = document.getElementById('leave-recipients');
+    if (el) el.value = await leaveRecipients();
+  }
+
+  async function leaveSettingsSave() {
+    const msg = document.getElementById('leave-settings-msg');
+    const recipients = document.getElementById('leave-recipients').value
+      .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const bad = recipients.find(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+    if (bad) {
+      msg.textContent = `❌ "${bad}" doesn't look like an email address.`;
+      msg.style.color = 'var(--red)'; msg.style.display = 'block';
+      return;
+    }
+    try {
+      await setDoc(doc(db, 'ticket_routing', 'leave'), { recipients: recipients.join(', '), updatedAt: serverTimestamp() });
+      document.getElementById('leave-recipients').value = recipients.join(', ');
+      msg.textContent = '✅ Saved!'; msg.style.color = 'var(--green)'; msg.style.display = 'block';
+      setTimeout(() => msg.style.display = 'none', 3000);
+    } catch (e) {
+      msg.textContent = '❌ Error: ' + e.message; msg.style.color = 'var(--red)'; msg.style.display = 'block';
+    }
+  }
+
+  window._leaveTypeChangedModule  = leaveTypeChanged;
+  window._leaveAddDateModule      = leaveAddDate;
+  window._leaveSubmitModule       = leaveSubmit;
+  window._leaveCancelModule       = leaveCancel;
+  window._leaveSettingsSaveModule = leaveSettingsSave;
 
   // ── KIOSK CONFIGURATOR ──
   async function kioskConfigLoad() {
@@ -13039,6 +13473,11 @@ const firebaseConfig = {
   function lmRemoveAccessMember(i)        { if (window.lmRemoveAccessMember)        window.lmRemoveAccessMember(i); }
   function lmSaveAccessList()             { if (window.lmSaveAccessList)            window.lmSaveAccessList(); }
   function suggestInit()                  { if (window.suggestInit)                 window.suggestInit(); }
+  function leaveTypeChanged()   { if (window._leaveTypeChangedModule)  window._leaveTypeChangedModule(); }
+  function leaveAddDate()       { if (window._leaveAddDateModule)      window._leaveAddDateModule(); }
+  function leaveSubmit()        { if (window._leaveSubmitModule)       window._leaveSubmitModule(); }
+  function leaveCancel(id)      { if (window._leaveCancelModule)       window._leaveCancelModule(id); }
+  function leaveSettingsSave()  { if (window._leaveSettingsSaveModule) window._leaveSettingsSaveModule(); }
   function suggestFilter(f)               { if (window.suggestFilter)               window.suggestFilter(f); }
   function suggestSubmit()                { if (window.suggestSubmit)               window.suggestSubmit(); }
   function suggestSaveComment(id)         { if (window.suggestSaveComment)          window.suggestSaveComment(id); }

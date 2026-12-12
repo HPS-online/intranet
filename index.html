@@ -5663,6 +5663,11 @@
             <label>Covered by (TRT) — optional</label>
             <input type="text" id="leave-dec-trt" placeholder="e.g. Sam Jones" />
           </div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--navy);cursor:pointer">
+            <input type="checkbox" id="leave-dec-daybook" checked>
+            <span>Add to the daybook, with their yard duty and NIT from the timetables</span>
+          </label>
+          <div id="leave-dec-preview" style="font-size:12px;color:var(--navy)"></div>
         </div>
         <div class="form-group">
           <label id="leave-dec-note-label">Note to the staff member — optional</label>
@@ -5977,11 +5982,69 @@ const firebaseConfig = {
     { term:4, week:9,  mon:'2026-12-07', fri:'2026-12-11' },
   ];
 
+  // 2027 term weeks — from the Department's 2027 term dates calendar (see project doc 2027-school-calendar.md)
+  const TERM_WEEKS_2027 = [
+    // Term 1 — Weeks 1–11 (starts Wed 27 Jan; Mon 25 not a school day, Tue 26 Australia Day)
+    { term:1, week:1,  mon:'2027-01-25', fri:'2027-01-29' },
+    { term:1, week:2,  mon:'2027-02-01', fri:'2027-02-05' },
+    { term:1, week:3,  mon:'2027-02-08', fri:'2027-02-12' },
+    { term:1, week:4,  mon:'2027-02-15', fri:'2027-02-19' },
+    { term:1, week:5,  mon:'2027-02-22', fri:'2027-02-26' },
+    { term:1, week:6,  mon:'2027-03-01', fri:'2027-03-05' },
+    { term:1, week:7,  mon:'2027-03-08', fri:'2027-03-12' },
+    { term:1, week:8,  mon:'2027-03-15', fri:'2027-03-19' },
+    { term:1, week:9,  mon:'2027-03-22', fri:'2027-03-26' },
+    { term:1, week:10, mon:'2027-03-29', fri:'2027-04-02' },
+    { term:1, week:11, mon:'2027-04-05', fri:'2027-04-09' },
+    // Term 2 — Weeks 1–10
+    { term:2, week:1,  mon:'2027-04-26', fri:'2027-04-30' },
+    { term:2, week:2,  mon:'2027-05-03', fri:'2027-05-07' },
+    { term:2, week:3,  mon:'2027-05-10', fri:'2027-05-14' },
+    { term:2, week:4,  mon:'2027-05-17', fri:'2027-05-21' },
+    { term:2, week:5,  mon:'2027-05-24', fri:'2027-05-28' },
+    { term:2, week:6,  mon:'2027-05-31', fri:'2027-06-04' },
+    { term:2, week:7,  mon:'2027-06-07', fri:'2027-06-11' },
+    { term:2, week:8,  mon:'2027-06-14', fri:'2027-06-18' },
+    { term:2, week:9,  mon:'2027-06-21', fri:'2027-06-25' },
+    { term:2, week:10, mon:'2027-06-28', fri:'2027-07-02' },
+    // Term 3 — Weeks 1–10
+    { term:3, week:1,  mon:'2027-07-19', fri:'2027-07-23' },
+    { term:3, week:2,  mon:'2027-07-26', fri:'2027-07-30' },
+    { term:3, week:3,  mon:'2027-08-02', fri:'2027-08-06' },
+    { term:3, week:4,  mon:'2027-08-09', fri:'2027-08-13' },
+    { term:3, week:5,  mon:'2027-08-16', fri:'2027-08-20' },
+    { term:3, week:6,  mon:'2027-08-23', fri:'2027-08-27' },
+    { term:3, week:7,  mon:'2027-08-30', fri:'2027-09-03' },
+    { term:3, week:8,  mon:'2027-09-06', fri:'2027-09-10' },
+    { term:3, week:9,  mon:'2027-09-13', fri:'2027-09-17' },
+    { term:3, week:10, mon:'2027-09-20', fri:'2027-09-24' },
+    // Term 4 — Weeks 1–9
+    { term:4, week:1,  mon:'2027-10-11', fri:'2027-10-15' },
+    { term:4, week:2,  mon:'2027-10-18', fri:'2027-10-22' },
+    { term:4, week:3,  mon:'2027-10-25', fri:'2027-10-29' },
+    { term:4, week:4,  mon:'2027-11-01', fri:'2027-11-05' },
+    { term:4, week:5,  mon:'2027-11-08', fri:'2027-11-12' },
+    { term:4, week:6,  mon:'2027-11-15', fri:'2027-11-19' },
+    { term:4, week:7,  mon:'2027-11-22', fri:'2027-11-26' },
+    { term:4, week:8,  mon:'2027-11-29', fri:'2027-12-03' },
+    { term:4, week:9,  mon:'2027-12-06', fri:'2027-12-10' },
+  ];
+  // All years in order — used for the Term/Week labels on the daybook and home page.
+  // (The Planner's term and year views still use 2026 only.)
+  const TERM_WEEKS_ALL = [...TERM_WEEKS_2026, ...TERM_WEEKS_2027];
+
+  // Weekday SA public holidays (no school) — skipped when leave is added to the daybook
+  const SA_PUBLIC_HOLIDAYS = [
+    '2026-12-25', '2026-12-28',
+    '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26', '2027-03-29',
+    '2027-06-14', '2027-10-04', '2027-12-27', '2027-12-28'
+  ];
+
   const HAT_TERMS = [1, 3, 4]; // Hats on in Terms 1, 3 and 4
 
   function getTermWeek(dateStr) {
     // dateStr: 'YYYY-MM-DD'
-    for (const tw of TERM_WEEKS_2026) {
+    for (const tw of TERM_WEEKS_ALL) {
       if (dateStr >= tw.mon && dateStr <= tw.fri) return tw;
     }
     return null;
@@ -5989,13 +6052,13 @@ const firebaseConfig = {
 
   function termWeekLabel(dateStr) {
     // Direct match — we're in a school week
-    for (const tw of TERM_WEEKS_2026) {
+    for (const tw of TERM_WEEKS_ALL) {
       if (dateStr >= tw.mon && dateStr <= tw.fri) {
         return { label: `Term ${tw.term} · Week ${tw.week}`, term: tw.term, week: tw.week, comingUp: false };
       }
     }
     // Weekend or holiday — find the next school week
-    for (const tw of TERM_WEEKS_2026) {
+    for (const tw of TERM_WEEKS_ALL) {
       if (tw.mon > dateStr) {
         return { label: `Term ${tw.term} · Week ${tw.week}`, term: tw.term, week: tw.week, comingUp: true };
       }
@@ -9402,12 +9465,13 @@ const firebaseConfig = {
           : `<span style="font-size:11px;font-weight:600;color:#b45309;background:#fef3c7;padding:2px 8px;border-radius:20px">Never logged in</span>`;
         return `
           <tr>
-            <td>${escHtml(u.name || '—')}</td>
+            <td>${escHtml(u.name || '—')}${u.timetableName ? `<div style="font-size:11px;color:var(--subtext)">On timetables: ${escHtml(u.timetableName)}</div>` : ''}</td>
             <td style="font-size:12px;color:var(--subtext)">${escHtml(u.email)}</td>
             <td>${roleBadge}</td>
             <td style="font-size:12px;color:var(--subtext)">${addedStr}</td>
             <td>${lastLoginCell}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-outline" style="font-size:11px" onclick="setTimetableName('${jsq(u.email)}','${jsq(u.name||u.email)}','${jsq(u.timetableName||'')}')" title="Only needed if two staff share a first name on the timetables">🏷️ Timetable name</button>
               ${!isMe ? `
                 <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;font-size:11px" onclick="resendInvite('${jsq(u.email)}','${jsq(u.name||u.email)}')" title="Create their login, or re-send their temporary password">📧 Send login</button>
                 <button class="btn btn-sm btn-outline" onclick="toggleAdminRole('${jsq(u.email)}','${jsq(u.role)}')">
@@ -9680,7 +9744,7 @@ const firebaseConfig = {
         r.pdDetails ? `<div><strong>PD:</strong> ${escHtml(r.pdDetails)}</div>` : '',
         r.note ? `<div>${escHtml(r.note)}</div>` : '',
         r.trtName ? `<div style="color:var(--navy)"><strong>Covered by:</strong> ${escHtml(r.trtName)}</div>` : '',
-        opts.showName && r.approvedCode ? `<div style="color:var(--navy)"><strong>Daybook:</strong> ${escHtml(r.approvedCode)}</div>` : '',
+        opts.showName && r.approvedCode ? `<div style="color:var(--navy)"><strong>Daybook:</strong> ${escHtml(r.approvedCode)}${r.daybookAdded ? ' ✓ added' : ''}</div>` : '',
         r.approverNote ? `<div style="color:var(--navy)"><strong>Leadership:</strong> ${escHtml(r.approverNote)}</div>` : ''
       ].join('') || '<span style="color:var(--subtext)">—</span>';
       const decideBtns = opts.canDecide && r.status === 'pending'
@@ -9795,6 +9859,158 @@ const firebaseConfig = {
   let _leaveAll = {};          // id → request, filled by leaveLoadAll()
   let _leaveDecision = null;   // { id, mode: 'approve' | 'decline' }
 
+  // ── Stage 3: approved leave → daybook rows ──
+  // For each leave date the site adds a daybook row:
+  //   Absent:   "Tonya (Special)"  — or "Tonya (Special, AM)" for a half day
+  //   Reliever: the TRT entered on approval
+  //   Duty:     their yard duties that weekday, from the Yard Duty roster
+  //   NIT:      lessons when their class is with a specialist, from the Specialist timetable
+  //             (specialists themselves get "Teaches: …" so the TRT knows their classes)
+  // Half days only pull AM duties/lessons (before lunch) or PM ones (lunch onwards).
+  // Names are matched by first name, or by the "🏷️ Timetable name" set in the staff list.
+  // Weekends and in-term public holidays are skipped. Nothing is overwritten.
+
+  function leaveTokens(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
+  }
+
+  // Does a timetable cell mention this person? Cells look like "Tonya", "Tonya Yr6", "Sam/Jess"
+  function leaveCellHas(cell, keyTokens) {
+    if (!keyTokens.length) return false;
+    return String(cell || '').split(/[\/&,+]| and /i).some(part => {
+      const t = leaveTokens(part);
+      return keyTokens.every((k, i) => t[i] === k);
+    });
+  }
+
+  // Load the timetables and the person's timetable name once per approval
+  async function leavePrepareDaybook(r) {
+    const pack = s => (s && s.exists()) ? { columns: s.data().columns || [], rows: ttRowsFromDoc(s.data()) } : null;
+    const [yd, sp, u] = await Promise.all([
+      getDoc(doc(db, 'timetables_site', YARD_DUTY_DOC_ID)).catch(() => null),
+      getDoc(doc(db, 'timetables_site', SPECIALIST_DOC_ID)).catch(() => null),
+      getDoc(doc(db, 'allowed_users', (r.email || '').toLowerCase())).catch(() => null)
+    ]);
+    const override = u && u.exists() ? (u.data().timetableName || '') : '';
+    return {
+      yard: pack(yd), spec: pack(sp),
+      keyTokens: override ? leaveTokens(override) : leaveTokens((r.name || '').split(' ')[0])
+    };
+  }
+
+  function leaveDutiesFor(prep, dayName, part) {
+    const duty = [], nit = [], teaches = [];
+    const wantAm = part !== 'pm', wantPm = part !== 'am';
+    const key = prep.keyTokens;
+    if (prep.yard) {
+      const col = prep.yard.columns.indexOf(dayName);
+      let period = '', isPm = false;
+      if (col > 0) prep.yard.rows.forEach(r => {
+        const first = String(r[0] || '');
+        if (first.startsWith('__SPAN:')) {
+          period = first.slice(7).split(' — ')[0].trim();          // "Recess — 10:30…" → "Recess"
+          if (/lunch|after/i.test(period)) isPm = true;
+          return;
+        }
+        if ((isPm ? wantPm : wantAm) && leaveCellHas(r[col], key)) duty.push(`${period}: ${first}`);
+      });
+    }
+    if (prep.spec) {
+      const cols = prep.spec.columns.map((c, i) => ({ i, c: String(c) }))
+                                    .filter(o => o.i > 0 && o.c.startsWith(dayName + ' — '));
+      let isPm = false, specialistRow = null;
+      prep.spec.rows.forEach(r => {
+        const label = String(r[0] || '');
+        if (label.startsWith('__SPAN:')) { if (/lunch/i.test(label)) isPm = true; return; }
+        if (!/^L\d/i.test(label)) { if (!specialistRow) specialistRow = r; return; }   // top row = specialist names
+        if (!(isPm ? wantPm : wantAm)) return;
+        const lesson = label.split(' ')[0];                          // "L2 9:40–10:30" → "L2"
+        cols.forEach(({ i, c }) => {
+          const subject = c.split(' — ')[1] || c;
+          const cell = String(r[i] || '').trim();
+          if (leaveCellHas(cell, key)) nit.push(`${lesson} ${subject}`);
+          if (specialistRow && leaveCellHas(specialistRow[i], key) && cell && !/^nit$/i.test(cell)) teaches.push(`${lesson} ${cell}`);
+        });
+      });
+    }
+    return { duty, nit, teaches };
+  }
+
+  function leaveDaybookItems(prep, r, code, trt) {
+    const first = (r.name || '').split(' ')[0] || r.name;
+    return (r.dates || []).map(d => {
+      const dt = new Date(d.date + 'T00:00:00');
+      if ([0, 6].includes(dt.getDay())) return { date: d.date, skip: 'weekend' };
+      if (SA_PUBLIC_HOLIDAYS.includes(d.date)) return { date: d.date, skip: 'public holiday' };
+      const f = leaveDutiesFor(prep, SPEC_DAYS[dt.getDay() - 1], d.part);
+      const partTxt = d.part === 'am' ? ', AM' : d.part === 'pm' ? ', PM' : '';
+      return { date: d.date, row: {
+        absent:   `${first} (${code}${partTxt})`,
+        reliever: trt || '',
+        duty:     f.duty.join(' · '),
+        nit:      [f.nit.join(' · '), f.teaches.length ? 'Teaches: ' + f.teaches.join(' · ') : ''].filter(Boolean).join(' | ')
+      }};
+    });
+  }
+
+  async function leaveRenderPreview() {
+    const el = document.getElementById('leave-dec-preview');
+    if (!_leaveDecision || _leaveDecision.mode !== 'approve') { el.innerHTML = ''; return; }
+    if (!document.getElementById('leave-dec-daybook').checked) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div style="color:var(--subtext)">Checking the timetables…</div>';
+    try {
+      const prep = await _leaveDecision.prep;
+      const r = _leaveAll[_leaveDecision.id];
+      const items = leaveDaybookItems(prep, r, document.getElementById('leave-dec-code').value,
+                                     document.getElementById('leave-dec-trt').value.trim());
+      const dash = '<span style="color:var(--subtext)">—</span>';
+      el.innerHTML = `
+        <div style="font-weight:700;margin-bottom:6px">Daybook preview</div>
+        <div style="border:1px solid var(--gray2);border-radius:8px;overflow:hidden">
+          ${items.map(it => `
+            <div style="padding:8px 10px;border-bottom:1px solid var(--gray1);line-height:1.5">
+              <strong>${escHtml(leaveFormatDate(it.date))}</strong>
+              ${it.skip ? ` — <span style="color:var(--subtext)">skipped (${escHtml(it.skip)})</span>` : `
+                <div>${escHtml(it.row.absent)} · Reliever: ${it.row.reliever ? escHtml(it.row.reliever) : dash}</div>
+                <div>Duty: ${it.row.duty ? escHtml(it.row.duty) : dash}</div>
+                <div>NIT: ${it.row.nit ? escHtml(it.row.nit) : dash}</div>`}
+            </div>`).join('')}
+        </div>
+        <div style="color:var(--subtext);margin-top:6px">You can edit these rows in the daybook afterwards.</div>`;
+    } catch (e) {
+      el.innerHTML = `<div style="color:var(--red)">Couldn't read the timetables: ${escHtml(e.message)}</div>`;
+    }
+  }
+
+  // Adds rows without overwriting: fills an empty row if there is one, skips duplicates
+  async function leaveWriteDaybook(items) {
+    let added = 0;
+    for (const it of items) {
+      if (!it.row) continue;
+      const ref = doc(db, 'daybook', it.date);
+      const snap = await getDoc(ref);
+      const rows = (snap.exists() && Array.isArray(snap.data().rows)) ? snap.data().rows.slice() : [];
+      if (rows.some(x => (x.absent || '').trim().toLowerCase() === it.row.absent.toLowerCase())) continue;
+      const emptyIdx = rows.findIndex(x => !x.absent && !x.reliever && !x.duty && !x.nit);
+      if (emptyIdx >= 0) rows[emptyIdx] = it.row; else rows.push(it.row);
+      await setDoc(ref, { rows, updatedAt: serverTimestamp(), updatedBy: currentStaffName + ' (leave approval)' }, { merge: true });
+      added++;
+    }
+    return added;
+  }
+
+  // Staff list: name used on the yard duty / specialist timetables (only needed for shared first names)
+  async function setTimetableName(email, name, current) {
+    const v = prompt(`Name used for ${name} on the yard duty and specialist timetables.\n\nOnly needed if two staff share a first name (e.g. "Lauren B"). Leave blank to use their first name.`, current || '');
+    if (v === null) return;
+    try {
+      await updateDoc(doc(db, 'allowed_users', email.toLowerCase()), { timetableName: v.trim() });
+      showToast('Timetable name saved.', 'success');
+      loadAdminUsers();
+    } catch (e) { showToast('Could not save: ' + (e.code || e.message), 'error'); }
+  }
+  window._setTimetableNameModule = setTimetableName;
+
   function leaveOpenDecision(id, mode) {
     const r = _leaveAll[id];
     if (!r) return;
@@ -9822,6 +10038,14 @@ const firebaseConfig = {
     btn.className = approving ? 'btn btn-gold' : 'btn btn-danger';
     btn.disabled = false;
     hideEl('leave-dec-error');
+    document.getElementById('leave-dec-daybook').checked = true;
+    if (approving) {
+      _leaveDecision.prep = leavePrepareDaybook(r);
+      sel.onchange = leaveRenderPreview;
+      document.getElementById('leave-dec-trt').oninput = leaveRenderPreview;
+      document.getElementById('leave-dec-daybook').onchange = leaveRenderPreview;
+    }
+    leaveRenderPreview();
     openModal('leave-decision-modal');
   }
 
@@ -9847,6 +10071,20 @@ const firebaseConfig = {
       if (approving) { update.approvedCode = code; update.trtName = trt; }
       await updateDoc(doc(db, 'leave_requests', id), update);
 
+      // Stage 3: add to the daybook
+      let daybookMsg = '';
+      if (approving && document.getElementById('leave-dec-daybook').checked) {
+        try {
+          const prep = await _leaveDecision.prep;
+          const added = await leaveWriteDaybook(leaveDaybookItems(prep, r, code, trt));
+          await updateDoc(doc(db, 'leave_requests', id), { daybookAdded: true });
+          daybookMsg = ` Added to ${added} day${added === 1 ? '' : 's'} of the daybook.`;
+        } catch (e) {
+          console.error('Daybook update failed:', e);
+          daybookMsg = ' (The daybook could not be updated — please add it manually.)';
+        }
+      }
+
       let emailed = false;
       if (sendEmail && typeof emailjs !== 'undefined') {
         const first = (r.name || '').split(' ')[0] || r.name;
@@ -9871,7 +10109,7 @@ const firebaseConfig = {
       }
 
       closeModal('leave-decision-modal');
-      showToast(`${approving ? 'Approved' : 'Declined'}${sendEmail ? (emailed ? ' and emailed.' : ' — but the email did not send.') : '.'}`,
+      showToast(`${approving ? 'Approved' : 'Declined'}${sendEmail ? (emailed ? ' and emailed.' : ' — but the email did not send.') : '.'}${daybookMsg}`,
                 sendEmail && !emailed ? 'error' : 'success');
       leaveLoadAll();
       leaveLoadMine();
@@ -13651,6 +13889,7 @@ const firebaseConfig = {
   function leaveSettingsSave()  { if (window._leaveSettingsSaveModule) window._leaveSettingsSaveModule(); }
   function leaveOpenDecision(id, mode) { if (window._leaveOpenDecisionModule) window._leaveOpenDecisionModule(id, mode); }
   function leaveConfirmDecision()      { if (window._leaveConfirmDecisionModule) window._leaveConfirmDecisionModule(); }
+  function setTimetableName(e, n, c)   { if (window._setTimetableNameModule) window._setTimetableNameModule(e, n, c); }
   function suggestFilter(f)               { if (window.suggestFilter)               window.suggestFilter(f); }
   function suggestSubmit()                { if (window.suggestSubmit)               window.suggestSubmit(); }
   function suggestSaveComment(id)         { if (window.suggestSaveComment)          window.suggestSaveComment(id); }

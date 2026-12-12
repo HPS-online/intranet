@@ -632,6 +632,17 @@
 
     .filter-bar input { min-width: 220px; }
 
+    /* ── Leave request tables ── */
+    .leave-table td { font-size: 14px; padding: 14px 16px; vertical-align: top; color: var(--navy); line-height: 1.45; }
+    .leave-table tbody tr { cursor: default; }
+    .leave-table .lt-name { font-weight: 700; }
+    .leave-table .lt-sub { font-size: 12px; color: var(--subtext); margin-top: 3px; }
+    .leave-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .leave-date-chip { display: inline-flex; align-items: center; gap: 6px; background: #eef1fb; color: var(--navy);
+      border: 1px solid #d5dbf3; border-radius: 20px; padding: 4px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .leave-date-chip .ldc-part { font-size: 11px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 10px; padding: 1px 7px; }
+    .leave-status { display: inline-block; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 20px; white-space: nowrap; }
+
     .tickets-table-wrap {
       background: var(--white);
       border-radius: var(--radius);
@@ -5449,12 +5460,12 @@
       </div>
 
       <h3 style="font-size:15px;font-weight:800;color:var(--navy);margin:8px 0 12px">My Requests</h3>
-      <div id="leave-my-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px"><div class="spinner"></div></div>
+      <div id="leave-my-list" class="tickets-table-wrap" style="margin-bottom:28px"><div class="spinner"></div></div>
 
       <!-- Admins only (approve/decline arrives in Stage 2) -->
       <div id="leave-admin-wrap" style="display:none">
         <h3 style="font-size:15px;font-weight:800;color:var(--navy);margin:8px 0 12px">All Requests <span style="font-size:12px;font-weight:600;color:var(--subtext)">(admins only)</span></h3>
-        <div id="leave-all-list" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="leave-all-list" class="tickets-table-wrap"></div>
       </div>
     </div>
 
@@ -9611,28 +9622,47 @@ const firebaseConfig = {
       cancelled: ['Cancelled',   'var(--gray1)', 'var(--subtext)']
     };
     const [label, bg, fg] = map[s] || [s, 'var(--gray1)', 'var(--subtext)'];
-    return `<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:${bg};color:${fg};white-space:nowrap">${escHtml(label)}</span>`;
+    return `<span class="leave-status" style="background:${bg};color:${fg}">${escHtml(label)}</span>`;
   }
 
-  function leaveRenderCard(r, opts) {
-    const created = r.createdAt?.toDate ? formatDate(r.createdAt.toDate()) : '';
-    const cancelBtn = opts.canCancel && r.status === 'pending'
-      ? `<button class="btn btn-sm btn-outline" style="font-size:11px" onclick="leaveCancel('${jsq(r.id)}')">Cancel request</button>` : '';
+  // Dates as bubbles: "Tue 15 Dec" with an AM/PM tag for half days
+  function leaveDateChips(dates) {
+    return '<div class="leave-chips">' + (dates || []).map(d => {
+      const label = new Date(d.date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+      const part = d.part === 'am' ? 'AM' : d.part === 'pm' ? 'PM' : '';
+      return `<span class="leave-date-chip">${escHtml(label)}${part ? `<span class="ldc-part">${part}</span>` : ''}</span>`;
+    }).join('') + '</div>';
+  }
+
+  // One table for both lists. opts.showName adds the Staff column; opts.canCancel adds Cancel buttons.
+  function leaveRenderTable(list, opts) {
+    const rows = list.map(r => {
+      const created = r.createdAt?.toDate ? formatDate(r.createdAt.toDate()) : '';
+      const details = [
+        r.pdDetails ? `<div><strong>PD:</strong> ${escHtml(r.pdDetails)}</div>` : '',
+        r.note ? `<div>${escHtml(r.note)}</div>` : '',
+        r.approverNote ? `<div style="color:var(--navy)"><strong>Leadership:</strong> ${escHtml(r.approverNote)}</div>` : ''
+      ].join('') || '<span style="color:var(--subtext)">—</span>';
+      const cancelBtn = opts.canCancel && r.status === 'pending'
+        ? `<div style="margin-top:8px"><button class="btn btn-sm btn-outline" style="font-size:12px" onclick="leaveCancel('${jsq(r.id)}')">Cancel</button></div>` : '';
+      return `
+        <tr>
+          ${opts.showName ? `<td><div class="lt-name">${escHtml(r.name)}</div><div class="lt-sub">${escHtml(r.email)}</div></td>` : ''}
+          <td><div class="lt-name">${escHtml(r.type)}</div></td>
+          <td>${leaveDateChips(r.dates)}</td>
+          <td>${escHtml(r.trtPreference || '—')}</td>
+          <td style="font-size:13px;max-width:320px">${details}</td>
+          <td style="white-space:nowrap">${escHtml(created)}</td>
+          <td>${leaveStatusBadge(r.status)}${cancelBtn}</td>
+        </tr>`;
+    }).join('');
     return `
-      <div style="background:#fff;border:1px solid var(--gray2);border-radius:var(--radius);padding:14px 18px">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-          <div>
-            <div style="font-weight:700;color:var(--navy);font-size:14px">${opts.showName ? escHtml(r.name) + ' · ' : ''}${escHtml(r.type)}</div>
-            <div style="font-size:12px;color:var(--subtext);margin-top:4px;line-height:1.6">${leaveDatesText(r.dates).map(escHtml).join('<br>')}</div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center">${leaveStatusBadge(r.status)}${cancelBtn}</div>
-        </div>
-        ${r.trtPreference ? `<div style="font-size:12px;color:var(--subtext);margin-top:6px">TRT preference: ${escHtml(r.trtPreference)}</div>` : ''}
-        ${r.pdDetails ? `<div style="font-size:12px;color:var(--subtext);margin-top:6px">PD: ${escHtml(r.pdDetails)}</div>` : ''}
-        ${r.note ? `<div style="font-size:12px;color:var(--subtext);margin-top:6px">Note: ${escHtml(r.note)}</div>` : ''}
-        ${r.approverNote ? `<div style="font-size:12px;color:var(--navy);margin-top:6px">Leadership: ${escHtml(r.approverNote)}</div>` : ''}
-        ${created ? `<div style="font-size:11px;color:var(--subtext);margin-top:8px">Submitted ${escHtml(created)}</div>` : ''}
-      </div>`;
+      <table class="leave-table">
+        <thead><tr>
+          ${opts.showName ? '<th>Staff</th>' : ''}<th>Type</th><th>Dates</th><th>TRT preference</th><th>Details</th><th>Submitted</th><th>Status</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
   }
 
   function leaveSortNewest(list) {
@@ -9646,8 +9676,8 @@ const firebaseConfig = {
       const snap = await getDocs(query(collection(db, 'leave_requests'), where('email', '==', currentUser.email.toLowerCase())));
       const list = leaveSortNewest(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       el.innerHTML = list.length
-        ? list.map(r => leaveRenderCard(r, { canCancel: true })).join('')
-        : '<div class="db-empty">You haven\'t submitted any leave requests yet.</div>';
+        ? leaveRenderTable(list, { canCancel: true })
+        : '<div class="db-empty" style="padding:20px">You haven\'t submitted any leave requests yet.</div>';
     } catch (e) {
       el.innerHTML = `<div class="db-empty">Could not load your requests: ${escHtml(e.message)}</div>`;
     }
@@ -9662,8 +9692,8 @@ const firebaseConfig = {
       // Pending first, then everything else newest first
       list.sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
       el.innerHTML = list.length
-        ? list.map(r => leaveRenderCard(r, { showName: true })).join('')
-        : '<div class="db-empty">No leave requests yet.</div>';
+        ? leaveRenderTable(list, { showName: true })
+        : '<div class="db-empty" style="padding:20px">No leave requests yet.</div>';
     } catch (e) {
       el.innerHTML = `<div class="db-empty">Could not load requests: ${escHtml(e.message)}</div>`;
     }

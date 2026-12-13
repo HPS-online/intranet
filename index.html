@@ -1877,6 +1877,45 @@
     .trt-card-header { background: var(--navy); color: var(--white); padding: 12px 18px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--gold); }
     .trt-card-body   { padding: 16px 18px; }
   </style>
+  <!-- ══ 🪪 VISITORS board + history (Stage 2) — staff side styles ══ -->
+  <style>
+    .vs-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .vs-count { font-size: 22px; font-weight: 800; color: var(--navy); margin-right: 6px; }
+    .vs-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; white-space: nowrap; }
+    .vs-updated { margin-left: auto; font-size: 12px; color: var(--subtext); display: flex; align-items: center; gap: 10px; }
+    .vs-note { background: #fff8e6; border: 1px solid #f5d48a; border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #5c4400; margin-bottom: 16px; line-height: 1.5; }
+    .vs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .vs-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 16px 14px; border-left: 5px solid var(--gray2); display: flex; flex-direction: column; gap: 6px; }
+    .vs-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .vs-name { font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.2; }
+    .vs-org { font-size: 13px; color: var(--subtext); font-weight: 600; }
+    .vs-meta { font-size: 13px; color: var(--navy); line-height: 1.5; }
+    .vs-meta span { color: var(--subtext); }
+    .vs-card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--gray1); font-size: 13px; color: var(--navy); }
+    .vs-empty { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 40px 20px; text-align: center; color: var(--subtext); font-size: 14px; }
+    .vs-empty strong { display: block; font-size: 16px; color: var(--navy); margin-bottom: 4px; }
+    .vs-filters { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+    .vs-filters > div { display: flex; flex-direction: column; gap: 4px; }
+    .vs-filters label.vs-fl { font-size: 11px; font-weight: 700; color: var(--subtext); text-transform: uppercase; letter-spacing: .4px; }
+    .vs-table-wrap { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+    .vs-table { width: 100%; border-collapse: collapse; }
+    .vs-table th { text-align: left; font-size: 11px; font-weight: 700; color: var(--subtext); text-transform: uppercase; letter-spacing: .4px; padding: 12px 14px; background: var(--gray1); white-space: nowrap; }
+    .vs-table td { font-size: 13.5px; padding: 12px 14px; border-top: 1px solid var(--gray1); color: var(--navy); vertical-align: top; line-height: 1.4; }
+    .vs-table tr.vs-row { cursor: pointer; }
+    .vs-table tr.vs-row:hover td { background: #fafbfd; }
+    .vs-table .vs-sub { font-size: 12px; color: var(--subtext); margin-top: 2px; }
+    .vs-flag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #fdecea; color: #b42318; white-space: nowrap; }
+    .vs-flag.done { background: #e7f6ee; color: #12754a; }
+    .vs-detail td { background: #fbfaf6; }
+    .vs-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 20px; font-size: 13px; }
+    .vs-detail-grid div span { display: block; font-size: 11px; font-weight: 700; color: var(--subtext); text-transform: uppercase; letter-spacing: .4px; }
+    .vs-sig { max-width: 260px; max-height: 90px; background: #fff; border: 1px solid var(--gray2); border-radius: 8px; padding: 4px; }
+    .vs-access-row { display: grid; grid-template-columns: 1fr 110px 110px; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--gray1); font-size: 13.5px; color: var(--navy); }
+    .vs-access-row.vs-head { font-size: 11px; font-weight: 700; color: var(--subtext); text-transform: uppercase; letter-spacing: .4px; border-bottom: 2px solid var(--gray2); }
+    .vs-access-row label { display: flex; justify-content: center; }
+    .vs-access-row input { width: 18px; height: 18px; accent-color: var(--navy); }
+    @media (max-width: 640px) { .vs-updated { margin-left: 0; width: 100%; } }
+  </style>
   <!-- ══ 📲 VISITOR SIGN-IN (Stage 1) — styles. Only used when the link has ?signin=… ══ -->
   <style>
     html.signin-mode #auth-screen,
@@ -2652,11 +2691,13 @@
     <button class="nav-btn" onclick="showView('planner');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📅 Planner</button>
     <button class="nav-btn" onclick="showView('timetables');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📆 Timetables</button>
     <button class="nav-btn" onclick="showView('tickets');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🎫 Lodge a Ticket</button>
-    <button class="nav-btn" onclick="showView('leave');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏖️ Leave Request</button>
+    <!-- Leave Request menu button hidden 13 Dec 2026 — the Home page "Planned Leave" tile opens it. Change display:none to display:block to bring it back. -->
+    <button class="nav-btn" onclick="showView('leave');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏖️ Leave Request</button>
     <button class="nav-btn" onclick="showView('meetings');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">📝 Meetings</button>
     <button class="nav-btn" onclick="showView('hub');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🏫 Highbury Hub</button>
     <button class="nav-btn" onclick="showView('suggest');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">💡 Suggest an Edit</button>
     <button class="nav-btn" id="mobile-whatsnew-btn" onclick="showView('whatsnew');closeMobileNav()" style="display:block;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">✨ What's new</button>
+    <button class="nav-btn" id="mobile-nav-visitors" onclick="showView('visitors');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px">🪪 Visitors</button>
     <button class="nav-btn" id="mobile-nav-leadership" onclick="showView('leadershipMeetings');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px;color:#f5ac1c">Leadership Minutes</button>
     <button class="nav-btn admin-only" id="mobile-nav-admin" onclick="showView('admin');closeMobileNav()" style="display:none;width:100%;text-align:left;padding:14px 20px;border-radius:0;font-size:14px;color:#f5ac1c">⚙️ Admin</button>
     <div style="margin-top:auto;padding:16px 20px;border-top:1px solid rgba(255,255,255,0.1)">
@@ -2681,10 +2722,12 @@
         <button class="nav-btn" onclick="showView('planner')">Planner</button>
         <button class="nav-btn" onclick="showView('timetables')">Timetables</button>
         <button class="nav-btn" onclick="showView('tickets')">Lodge a Ticket</button>
-        <button class="nav-btn" onclick="showView('leave')">Leave Request</button>
+        <!-- Leave Request menu button hidden 13 Dec 2026 — the Home page "Planned Leave" tile opens it. Remove style="display:none" to bring it back. -->
+        <button class="nav-btn" onclick="showView('leave')" style="display:none">Leave Request</button>
         <button class="nav-btn" onclick="showView('meetings')">Meetings</button>
         <button class="nav-btn" onclick="showView('hub')">Highbury Hub</button>
         <button class="nav-btn" onclick="showView('suggest')">Suggest an Edit</button>
+        <button class="nav-btn" id="nav-visitors" onclick="showView('visitors')" style="display:none">Visitors</button>
         <button class="nav-btn" id="nav-leadership" onclick="showView('leadershipMeetings')" style="display:none;color:#f5ac1c;border:1px solid rgba(245,172,28,0.35)">Leadership Minutes</button>
         <button class="nav-btn admin-only" id="nav-admin" onclick="showView('admin')" style="display:none;color:#f5ac1c;border:1px solid rgba(245,172,28,0.35)">Admin</button>
       </nav>
@@ -4934,6 +4977,9 @@
         <button class="tt-tab admin-tab" data-tab="nit"           onclick="adminShowTab('nit')">💰 NIT</button>
         <button class="tt-tab admin-tab" data-tab="notifications" onclick="adminShowTab('notifications')">📧 Notifications</button>
         <button class="tt-tab admin-tab" data-tab="keydates"      onclick="adminShowTab('keydates')">📅 Key Dates</button>
+        <button class="tt-tab admin-tab" data-tab="visitors"      onclick="adminShowTab('visitors')">🪪 Visitors</button>
+        <!-- Opens the Leadership Minutes page (moved here from the top menu for admins, 13 Dec 2026) -->
+        <button class="tt-tab" onclick="showView('leadershipMeetings')" style="border-color:rgba(245,172,28,0.6)">📝 Leadership Minutes</button>
       </div>
 
       <!-- ── KIOSK CONFIGURATOR ── -->
@@ -5135,6 +5181,25 @@
         </div>
         <input type="text" id="leave-recipients" class="form-input" placeholder="name@schools.sa.edu.au, name2@schools.sa.edu.au" autocapitalize="off">
         <div id="leave-settings-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
+      </div>
+
+      <!-- ── 🪪 VISITORS ACCESS (Stage 2, Dec 2026) — who can see the On site now board and History.
+           Saved in access_lists/visitors { board:[emails], history:[emails] }. The Firestore rules check
+           the same list. Buttons use data-vsa="…" (handled in the VISITORS code in the main script). ── -->
+      <div id="admin-visitors" style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:24px;border-left:4px solid #059669">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:0.3px">🪪 Visitors — who can see what</div>
+            <div style="font-size:12px;color:var(--subtext);margin-top:3px;line-height:1.5">
+              <strong>On site now</strong> shows who is signed in right now and lets them sign people out.
+              <strong>History</strong> also shows past visits and visitor contact details and signatures (it includes the board).
+              Admins can always see both.</div>
+          </div>
+          <button class="btn btn-gold" data-vsa="save" style="flex-shrink:0">💾 Save</button>
+        </div>
+        <input type="text" id="vs-access-filter" class="form-input" placeholder="Filter staff by name…" style="max-width:320px;margin-bottom:10px">
+        <div id="vs-access-list"><div class="spinner"></div></div>
+        <div id="vs-access-msg" style="display:none;font-size:13px;font-weight:600;margin-top:10px"></div>
       </div>
 
       <!-- ── DAYBOOK KEY DATES ── -->
@@ -5564,6 +5629,44 @@
     </div>
 
     <!-- ══ LEAVE REQUEST (Stage 1: form, notifications, my requests) ══ -->
+    <!-- ══ 🪪 VISITORS (Stage 2, Dec 2026) — On site now board + History ══
+         Shown only to admins and staff on the Admin → 🪪 Visitors access list.
+         Filled in by the "VISITORS — Stage 2" code in the main script. Buttons use data-vs="…". -->
+    <div id="view-visitors" class="view">
+      <div class="page-header">
+        <h2>Visitors</h2>
+        <p>Who is signed in on site right now, and past visits.</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px">
+        <button class="tt-tab vs-tab" data-vs="tab" data-tab="board">🟢 On site now</button>
+        <button class="tt-tab vs-tab" data-vs="tab" data-tab="history" id="vs-history-tab-btn">📜 History</button>
+      </div>
+
+      <div id="vs-panel-board">
+        <div class="vs-summary" id="vs-board-summary"></div>
+        <div id="vs-board-note"></div>
+        <div id="vs-board-list"><div class="spinner"></div></div>
+      </div>
+
+      <div id="vs-panel-history" style="display:none">
+        <div class="vs-filters">
+          <div><label class="vs-fl" for="vs-h-from">From</label><input type="date" id="vs-h-from" class="form-input"></div>
+          <div><label class="vs-fl" for="vs-h-to">To</label><input type="date" id="vs-h-to" class="form-input"></div>
+          <div style="flex:1;min-width:200px"><label class="vs-fl" for="vs-h-text">Search</label><input type="text" id="vs-h-text" class="form-input" placeholder="Name, company, who they saw…"></div>
+          <div><label class="vs-fl" for="vs-h-type">Type</label>
+            <select id="vs-h-type" class="form-input">
+              <option value="">All types</option>
+              <option value="visitor">Visitor</option><option value="contractor">Contractor</option>
+              <option value="trt">TRT</option><option value="placement">Placement</option><option value="staff">Staff</option>
+            </select></div>
+          <div><label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--navy);padding:10px 0;cursor:pointer"><input type="checkbox" id="vs-h-flag"> ⚠️ Didn't sign out only</label></div>
+          <div><button class="btn btn-gold" data-vs="history-search">Search</button></div>
+        </div>
+        <div id="vs-history-results"></div>
+      </div>
+    </div>
+    <!-- END VISITORS -->
+
     <div id="view-leave" class="view">
       <div class="page-header">
         <h2>Leave Request</h2>
@@ -7781,7 +7884,11 @@ const firebaseConfig = {
     document.getElementById('topbar-name').textContent   = allowed.name || user.displayName || user.email;
 
     document.getElementById('nav-admin').style.display = currentIsAdmin ? '' : 'none';
-    document.getElementById('nav-leadership').style.display = currentIsLeadershipMember ? '' : 'none';
+    // Leadership Minutes (13 Dec 2026): admins open it from the Admin tab bar, so the menu button
+    // only shows for leadership members who AREN'T admins (they can't open Admin).
+    document.getElementById('nav-leadership').style.display = (currentIsLeadershipMember && !currentIsAdmin) ? '' : 'none';
+    await visitorsLoadAccess(user.email);
+    document.getElementById('nav-visitors').style.display = currentCanSeeVisitors ? '' : 'none';
 
     setGreeting();
     whatsNewUpdateDot();
@@ -7811,6 +7918,381 @@ const firebaseConfig = {
       await setDoc(ref, { names, updatedAt: serverTimestamp() });
     } catch (e) { console.warn('Visitor sign-in host list not updated', e); }
   }
+
+  // ══════════════════════════════════════
+  // 🪪 VISITORS — Stage 2: On site now board + History (13 Dec 2026)
+  // ══════════════════════════════════════
+  // Shows what the visitor sign-in page (?signin=…) saves in site_visits / visitor_profiles.
+  // WHO CAN SEE IT: admins, plus staff ticked in Admin → 🪪 Visitors, saved in
+  //   access_lists/visitors = { board: [emails], history: [emails] }
+  //   "history" people can also see the board. The Firestore rules check the same list,
+  //   so hiding the nav button isn't the only protection.
+  // END OF DAY (6pm): whenever the board loads, anyone still signed in from an earlier day,
+  //   or after 6pm today, is signed out at 6pm on their day and flagged "didn't sign out"
+  //   (autoSignedOut: true, flag: 'no-signout') so the front office can follow up in History.
+  //   No server code is needed: the 6pm time is stored, whenever the board happens to load.
+  // Buttons use data-vs="…" (view) and data-vsa="…" (admin), handled by vsOnClick / vsAdminOnClick,
+  // so no onclick proxy stubs are needed.
+  const VS_TYPES = { // same colours as SI_TYPES in the visitor sign-in script
+    visitor:    { label: 'Visitor',    colour: '#2563eb', icon: '👋' },
+    contractor: { label: 'Contractor', colour: '#ea580c', icon: '🛠️' },
+    trt:        { label: 'TRT',        colour: '#059669', icon: '🍎' },
+    placement:  { label: 'Placement',  colour: '#7c3aed', icon: '🎓' },
+    staff:      { label: 'Staff',      colour: '#242b63', icon: '🏫' }
+  };
+  const VS_AUTO_SIGNOUT_HOUR = 18; // 6pm, Adelaide time
+  let currentCanSeeVisitors = false;        // On site now board
+  let currentCanSeeVisitorHistory = false;  // History (includes the board)
+  let _vsTab = 'board';
+  let _vsBoardTimer = null;
+  let _vsHistory = [];
+  let _vsAccess = { board: [], history: [] };
+  let _vsAccessStaff = [];
+
+  // ── Helpers (Adelaide time) ──
+  function vsType(id) { return VS_TYPES[id] || { label: id || '—', colour: '#9aa3b8', icon: '•' }; }
+  function vsPill(id) { const t = vsType(id); return `<span class="vs-pill" style="background:${t.colour}">${t.icon} ${escHtml(t.label)}</span>`; }
+  function vsYmd(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Adelaide', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+  function vsTime(d) { return d ? d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Adelaide' }).replace(/\s/g, '').toLowerCase() : '—'; }
+  function vsDateShort(ymd) { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }); }
+  function vsToDate(ts) { return ts && ts.toDate ? ts.toDate() : null; }
+  function vsAdelaideHour(d) { return Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Adelaide', hour: 'numeric', hourCycle: 'h23' }).format(d || new Date())); }
+  function vsDuration(ms) {
+    const mins = Math.max(0, Math.round(ms / 60000));
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return h ? `${h}h ${m}m` : `${m}m`;
+  }
+  function vsAdelaideOffset(d) { // "+10:30" in summer, "+09:30" in winter
+    try {
+      const part = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Adelaide', timeZoneName: 'longOffset' })
+        .formatToParts(d).find(p => p.type === 'timeZoneName');
+      const m = part && part.value.match(/GMT([+-])(\d{1,2}):?(\d{2})/);
+      if (m) return `${m[1]}${m[2].padStart(2, '0')}:${m[3]}`;
+    } catch (e) { /* older browser — fall through */ }
+    const mo = d.getUTCMonth();
+    return (mo >= 3 && mo <= 8) ? '+09:30' : '+10:30';
+  }
+  function vsSixPm(ymd) { return new Date(`${ymd}T18:00:00${vsAdelaideOffset(new Date(ymd + 'T12:00:00Z'))}`); }
+  function vsAddDays(ymd, n) { const [y, m, d] = ymd.split('-').map(Number); return vsYmd(new Date(Date.UTC(y, m - 1, d + n, 12))); }
+
+  // ── Access (called from enterApp) ──
+  async function visitorsLoadAccess(email) {
+    currentCanSeeVisitors = false;
+    currentCanSeeVisitorHistory = false;
+    if (currentIsAdmin) { currentCanSeeVisitors = true; currentCanSeeVisitorHistory = true; return; }
+    try {
+      const snap = await getDoc(doc(db, 'access_lists', 'visitors'));
+      if (!snap.exists()) return;
+      const e = (email || '').toLowerCase();
+      const d = snap.data();
+      const inList = arr => (arr || []).map(x => String(x).toLowerCase()).includes(e);
+      currentCanSeeVisitorHistory = inList(d.history);
+      currentCanSeeVisitors = currentCanSeeVisitorHistory || inList(d.board);
+    } catch (err) { /* no access */ }
+  }
+
+  // ── View ──
+  function visitorsInit() {
+    document.getElementById('vs-history-tab-btn').style.display = currentCanSeeVisitorHistory ? '' : 'none';
+    if (!currentCanSeeVisitorHistory) _vsTab = 'board';
+    const from = document.getElementById('vs-h-from'), to = document.getElementById('vs-h-to');
+    if (!to.value) { const today = vsYmd(new Date()); to.value = today; from.value = vsAddDays(today, -6); }
+    visitorsShowTab(_vsTab);
+    if (!_vsBoardTimer) {
+      // Refresh the board every minute while it's open
+      _vsBoardTimer = setInterval(() => {
+        const v = document.getElementById('view-visitors');
+        if (!v || !v.classList.contains('active')) { clearInterval(_vsBoardTimer); _vsBoardTimer = null; return; }
+        if (_vsTab === 'board') visitorsLoadBoard(true);
+      }, 60000);
+    }
+  }
+
+  function visitorsShowTab(tab) {
+    if (tab === 'history' && !currentCanSeeVisitorHistory) tab = 'board';
+    _vsTab = tab;
+    document.querySelectorAll('#view-visitors .vs-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.getElementById('vs-panel-board').style.display   = tab === 'board' ? '' : 'none';
+    document.getElementById('vs-panel-history').style.display = tab === 'history' ? '' : 'none';
+    if (tab === 'board') visitorsLoadBoard();
+    if (tab === 'history' && !_vsHistory.length) visitorsSearchHistory();
+  }
+
+  // ── On site now ──
+  async function visitorsLoadBoard(quiet) {
+    const list = document.getElementById('vs-board-list');
+    const summary = document.getElementById('vs-board-summary');
+    const note = document.getElementById('vs-board-note');
+    if (!quiet) list.innerHTML = '<div class="spinner"></div>';
+    try {
+      const snap = await getDocs(query(collection(db, 'site_visits'), where('status', '==', 'in')));
+      let open = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      // End of day: sign out anyone left from an earlier day, or still here after 6pm today
+      const today = vsYmd(new Date());
+      const late = vsAdelaideHour() >= VS_AUTO_SIGNOUT_HOUR;
+      const stale = open.filter(v => !v.ymd || v.ymd < today || (v.ymd === today && late));
+      let autoCount = 0;
+      for (const v of stale) {
+        try {
+          await updateDoc(doc(db, 'site_visits', v.id), {
+            status: 'out',
+            signedOutAt: Timestamp.fromDate(vsSixPm(v.ymd || today)),
+            autoSignedOut: true,
+            flag: 'no-signout'
+          });
+          autoCount++;
+        } catch (e) { console.warn('Auto sign-out failed for', v.id, e); }
+      }
+      open = open.filter(v => !stale.includes(v));
+      open.sort((a, b) => (vsToDate(a.signedInAt) || 0) - (vsToDate(b.signedInAt) || 0));
+
+      // Summary
+      const counts = {};
+      open.forEach(v => { counts[v.type] = (counts[v.type] || 0) + 1; });
+      summary.innerHTML = `
+        <span class="vs-count">${open.length} on site</span>
+        ${Object.keys(VS_TYPES).filter(t => counts[t]).map(t => `<span class="vs-pill" style="background:${VS_TYPES[t].colour}">${VS_TYPES[t].icon} ${counts[t]} ${escHtml(VS_TYPES[t].label)}</span>`).join('')}
+        <span class="vs-updated">Updated ${vsTime(new Date())} <button class="btn btn-sm btn-outline" data-vs="refresh">↻ Refresh</button></span>`;
+      note.innerHTML = autoCount
+        ? `<div class="vs-note">⚠️ ${autoCount} ${autoCount === 1 ? 'person was' : 'people were'} still signed in after 6pm and ${autoCount === 1 ? 'has' : 'have'} been signed out automatically.${currentCanSeeVisitorHistory ? ' Follow up in <strong>History</strong> → "Didn\'t sign out only".' : ''}</div>`
+        : '';
+
+      if (!open.length) {
+        list.innerHTML = `<div class="vs-empty"><strong>No one is signed in right now</strong>Visitors, contractors, TRTs and placement students appear here when they sign in.</div>`;
+        return;
+      }
+      const now = Date.now();
+      list.innerHTML = `<div class="vs-grid">${open.map(v => {
+        const t = vsType(v.type), inAt = vsToDate(v.signedInAt);
+        return `
+          <div class="vs-card" style="border-left-color:${t.colour}">
+            <div class="vs-card-top">
+              <div>
+                <div class="vs-name">${escHtml(v.firstName)} ${escHtml(v.lastName)}</div>
+                ${v.organisation ? `<div class="vs-org">${escHtml(v.organisation)}</div>` : ''}
+              </div>
+              ${vsPill(v.type)}
+            </div>
+            ${v.host ? `<div class="vs-meta"><span>Seeing</span> ${escHtml(v.host)}</div>` : ''}
+            <div class="vs-meta"><span>Reason</span> ${escHtml(v.purpose || '—')}</div>
+            <div class="vs-card-foot">
+              <span>In <strong>${vsTime(inAt)}</strong>${inAt ? ` · ${vsDuration(now - inAt.getTime())}` : ''}</span>
+              <button class="btn btn-sm btn-outline" data-vs="signout" data-id="${escHtml(v.id)}" data-name="${escHtml(v.firstName + ' ' + v.lastName)}">Sign out</button>
+            </div>
+          </div>`;
+      }).join('')}</div>`;
+    } catch (e) {
+      console.error('Visitors board failed', e);
+      list.innerHTML = `<div class="vs-empty"><strong>Couldn't load the board</strong>${escHtml(e.code === 'permission-denied' ? 'You don\'t have access to visitor records. Ask an admin.' : (e.message || 'Please try again.'))}</div>`;
+    }
+  }
+
+  async function visitorsManualSignOut(id, name) {
+    if (!confirm(`Sign out ${name} now?`)) return;
+    try {
+      await updateDoc(doc(db, 'site_visits', id), {
+        status: 'out',
+        signedOutAt: serverTimestamp(),
+        signedOutBy: currentStaffName || (currentUser && currentUser.email) || 'Staff'
+      });
+      visitorsLoadBoard(true);
+    } catch (e) { alert('Could not sign out: ' + e.message); }
+  }
+
+  // ── History ──
+  async function visitorsSearchHistory() {
+    const out = document.getElementById('vs-history-results');
+    let from = document.getElementById('vs-h-from').value;
+    let to = document.getElementById('vs-h-to').value;
+    if (!from || !to) { out.innerHTML = `<div class="vs-empty">Choose a from and to date.</div>`; return; }
+    if (from > to) [from, to] = [to, from];
+    out.innerHTML = '<div class="spinner"></div>';
+    try {
+      const snap = await getDocs(query(collection(db, 'site_visits'),
+        where('ymd', '>=', from), where('ymd', '<=', to), orderBy('ymd', 'desc'), limit(2000)));
+      _vsHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.ymd || '').localeCompare(a.ymd || '') || ((vsToDate(b.signedInAt) || 0) - (vsToDate(a.signedInAt) || 0)));
+      visitorsRenderHistory();
+    } catch (e) {
+      console.error('Visitor history failed', e);
+      out.innerHTML = `<div class="vs-empty"><strong>Couldn't load history</strong>${escHtml(e.code === 'permission-denied' ? 'You don\'t have access to visit history. Ask an admin.' : (e.message || 'Please try again.'))}</div>`;
+    }
+  }
+
+  function visitorsRenderHistory() {
+    const out = document.getElementById('vs-history-results');
+    const text = document.getElementById('vs-h-text').value.trim().toLowerCase();
+    const type = document.getElementById('vs-h-type').value;
+    const flagOnly = document.getElementById('vs-h-flag').checked;
+    const rows = _vsHistory.filter(v =>
+      (!type || v.type === type) &&
+      (!flagOnly || v.flag === 'no-signout') &&
+      (!text || [v.firstName, v.lastName, v.organisation, v.host, v.purpose].join(' ').toLowerCase().includes(text)));
+    if (!rows.length) { out.innerHTML = `<div class="vs-empty"><strong>No visits found</strong>Try a wider date range or a different search.</div>`; return; }
+    out.innerHTML = `
+      <div style="font-size:13px;color:var(--subtext);margin:0 0 8px 2px">${rows.length} visit${rows.length === 1 ? '' : 's'} · click a row for contact details and signature</div>
+      <div class="vs-table-wrap"><table class="vs-table">
+        <thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Reason · Seeing</th><th>In</th><th>Out</th><th></th></tr></thead>
+        <tbody>${rows.map(v => {
+          const inAt = vsToDate(v.signedInAt), outAt = vsToDate(v.signedOutAt);
+          const status = v.status === 'in'
+            ? `<span class="vs-flag done">On site</span>`
+            : v.flag === 'no-signout'
+              ? (v.followedUpAt ? `<span class="vs-flag done">✓ Followed up</span>` : `<span class="vs-flag">⚠️ Didn't sign out</span>`)
+              : '';
+          return `
+            <tr class="vs-row" data-vs="history-row" data-id="${escHtml(v.id)}">
+              <td style="white-space:nowrap">${escHtml(vsDateShort(v.ymd))}</td>
+              <td><strong>${escHtml(v.firstName)} ${escHtml(v.lastName)}</strong>${v.organisation ? `<div class="vs-sub">${escHtml(v.organisation)}</div>` : ''}</td>
+              <td>${vsPill(v.type)}</td>
+              <td>${escHtml(v.purpose || '—')}${v.host ? `<div class="vs-sub">Seeing ${escHtml(v.host)}</div>` : ''}</td>
+              <td style="white-space:nowrap">${vsTime(inAt)}</td>
+              <td style="white-space:nowrap">${v.status === 'in' ? '—' : vsTime(outAt)}${v.signedOutBy ? `<div class="vs-sub">by ${escHtml(v.signedOutBy)}</div>` : v.autoSignedOut ? `<div class="vs-sub">automatic</div>` : ''}</td>
+              <td>${status}</td>
+            </tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+  }
+
+  async function visitorsToggleDetail(row) {
+    const next = row.nextElementSibling;
+    if (next && next.classList.contains('vs-detail')) { next.remove(); return; }
+    const v = _vsHistory.find(x => x.id === row.dataset.id);
+    if (!v) return;
+    const tr = document.createElement('tr');
+    tr.className = 'vs-detail';
+    tr.innerHTML = `<td colspan="7"><div class="spinner"></div></td>`;
+    row.after(tr);
+    let p = null;
+    try {
+      const snap = await getDoc(doc(db, 'visitor_profiles', v.uid));
+      if (snap.exists()) p = snap.data();
+    } catch (e) { console.warn('Profile not loaded', e); }
+    const sig = p && typeof p.signature === 'string' && p.signature.startsWith('data:image/png;base64,') ? p.signature : '';
+    const pl = p && p.placement;
+    const flagBtn = v.flag === 'no-signout' && !v.followedUpAt
+      ? `<button class="btn btn-sm btn-gold" data-vs="followup" data-id="${escHtml(v.id)}">✓ Mark as followed up</button>` : '';
+    const followed = v.followedUpAt ? `<div><span>Followed up</span>${escHtml(v.followedUpBy || '')} · ${escHtml(vsDateShort(vsYmd(vsToDate(v.followedUpAt))))}</div>` : '';
+    tr.innerHTML = `<td colspan="7">
+      ${p ? `<div class="vs-detail-grid">
+        <div><span>Mobile</span>${p.mobile ? `<a href="tel:${escHtml(p.mobile)}">${escHtml(p.mobile)}</a>` : '—'}</div>
+        <div><span>Email</span>${p.email ? `<a href="mailto:${escHtml(p.email)}">${escHtml(p.email)}</a>` : '—'}</div>
+        ${pl ? `<div><span>Supervising teacher</span>${escHtml(pl.supervisor || '—')}</div>
+                <div><span>Placement dates</span>${escHtml(pl.startDate || '?')} to ${escHtml(pl.endDate || '?')}</div>` : ''}
+        ${p.contractorInductionAgreedAt ? `<div><span>Contractor induction</span>Agreed ${escHtml(vsDateShort(vsYmd(vsToDate(p.contractorInductionAgreedAt))))}</div>` : ''}
+        <div><span>First signed in</span>${p.createdAt ? escHtml(vsDateShort(vsYmd(vsToDate(p.createdAt)))) : '—'}</div>
+        ${followed}
+        <div><span>Signature</span>${sig ? `<img class="vs-sig" src="${sig}" alt="Signature">` : '—'}</div>
+      </div>` : `<div style="font-size:13px;color:var(--subtext)">No visitor profile found for this visit.</div>`}
+      ${flagBtn ? `<div style="margin-top:12px">${flagBtn}</div>` : ''}
+    </td>`;
+  }
+
+  async function visitorsFollowUp(id, btn) {
+    btn.disabled = true;
+    try {
+      await updateDoc(doc(db, 'site_visits', id), {
+        followedUpBy: currentStaffName || (currentUser && currentUser.email) || 'Staff',
+        followedUpAt: serverTimestamp()
+      });
+      const v = _vsHistory.find(x => x.id === id);
+      if (v) { v.followedUpBy = currentStaffName; v.followedUpAt = Timestamp.now(); }
+      visitorsRenderHistory();
+    } catch (e) { btn.disabled = false; alert('Could not save: ' + e.message); }
+  }
+
+  function vsOnClick(e) {
+    const b = e.target.closest('[data-vs]');
+    if (!b) return;
+    const a = b.dataset.vs;
+    if (a === 'tab')            return visitorsShowTab(b.dataset.tab);
+    if (a === 'refresh')        return visitorsLoadBoard();
+    if (a === 'signout')        return visitorsManualSignOut(b.dataset.id, b.dataset.name);
+    if (a === 'history-search') return visitorsSearchHistory();
+    if (a === 'followup')       { e.stopPropagation(); return visitorsFollowUp(b.dataset.id, b); }
+    if (a === 'history-row')    { if (e.target.closest('a,button')) return; return visitorsToggleDetail(b); }
+  }
+  document.getElementById('view-visitors').addEventListener('click', vsOnClick);
+  ['vs-h-text', 'vs-h-type', 'vs-h-flag'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener(id === 'vs-h-text' ? 'input' : 'change', () => { if (_vsHistory.length) visitorsRenderHistory(); });
+  });
+  document.getElementById('vs-h-text').addEventListener('keydown', e => { if (e.key === 'Enter') visitorsSearchHistory(); });
+
+  // ── Admin → 🪪 Visitors: who can see the board / history ──
+  async function visitorsAdminLoad() {
+    const box = document.getElementById('vs-access-list');
+    box.innerHTML = '<div class="spinner"></div>';
+    try {
+      const [staffSnap, accSnap] = await Promise.all([
+        getDocs(collection(db, 'allowed_users')),
+        getDoc(doc(db, 'access_lists', 'visitors'))
+      ]);
+      const acc = accSnap.exists() ? accSnap.data() : {};
+      _vsAccess = {
+        board:   (acc.board   || []).map(x => String(x).toLowerCase()),
+        history: (acc.history || []).map(x => String(x).toLowerCase())
+      };
+      _vsAccessStaff = staffSnap.docs.map(d => d.data())
+        .filter(u => u.email)
+        .map(u => ({ email: String(u.email).toLowerCase(), name: u.name || u.email, admin: u.role === 'admin' }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      visitorsAdminRender();
+    } catch (e) {
+      box.innerHTML = `<div style="color:var(--red);font-size:13px">Couldn't load: ${escHtml(e.message)}</div>`;
+    }
+  }
+
+  function visitorsAdminRender() {
+    const box = document.getElementById('vs-access-list');
+    const f = (document.getElementById('vs-access-filter').value || '').trim().toLowerCase();
+    const rows = _vsAccessStaff.filter(u => !f || u.name.toLowerCase().includes(f) || u.email.includes(f));
+    box.innerHTML = `
+      <div class="vs-access-row vs-head"><div>Staff member</div><div style="text-align:center">On site now</div><div style="text-align:center">History</div></div>
+      <div style="max-height:420px;overflow-y:auto">
+      ${rows.map(u => {
+        const hist = u.admin || _vsAccess.history.includes(u.email);
+        const board = u.admin || hist || _vsAccess.board.includes(u.email);
+        return `<div class="vs-access-row">
+          <div>${escHtml(u.name)}${u.admin ? ' <span style="font-size:11px;color:var(--subtext)">(admin — always)</span>' : ''}</div>
+          <label><input type="checkbox" data-vsa="board" data-email="${escHtml(u.email)}" ${board ? 'checked' : ''} ${u.admin || hist ? 'disabled' : ''}></label>
+          <label><input type="checkbox" data-vsa="history" data-email="${escHtml(u.email)}" ${hist ? 'checked' : ''} ${u.admin ? 'disabled' : ''}></label>
+        </div>`;
+      }).join('')}
+      </div>`;
+  }
+
+  function vsAdminOnClick(e) {
+    const el = e.target.closest('[data-vsa]');
+    if (!el) return;
+    const a = el.dataset.vsa;
+    if (a === 'save') return visitorsAdminSave();
+    if (a === 'board' || a === 'history') {
+      const list = _vsAccess[a], email = el.dataset.email;
+      const i = list.indexOf(email);
+      if (el.checked && i < 0) list.push(email);
+      if (!el.checked && i >= 0) list.splice(i, 1);
+      visitorsAdminRender(); // History ticks also tick (and lock) the board box
+    }
+  }
+
+  async function visitorsAdminSave() {
+    const msg = document.getElementById('vs-access-msg');
+    const history = [..._vsAccess.history].sort();
+    const board = _vsAccess.board.filter(e => !history.includes(e)).sort();
+    try {
+      await setDoc(doc(db, 'access_lists', 'visitors'), { board, history, updatedAt: serverTimestamp() });
+      msg.textContent = '✅ Saved! Changes apply the next time each person loads HPS Online.';
+      msg.style.color = 'var(--green)'; msg.style.display = 'block';
+      setTimeout(() => msg.style.display = 'none', 4000);
+    } catch (e) {
+      msg.textContent = '❌ Error: ' + e.message; msg.style.color = 'var(--red)'; msg.style.display = 'block';
+    }
+  }
+  document.getElementById('admin-visitors').addEventListener('change', vsAdminOnClick);
+  document.getElementById('admin-visitors').addEventListener('click', e => { if (e.target.closest('[data-vsa="save"]')) visitorsAdminSave(); });
+  document.getElementById('vs-access-filter').addEventListener('input', visitorsAdminRender);
 
   // ══════════════════════════════════════
   // STAFF LOGINS — created by admins
@@ -8097,6 +8579,7 @@ const firebaseConfig = {
   function showView(view) {
     if (view === 'admin' && !currentIsAdmin) return;
     if (view === 'leadershipMeetings' && !currentIsLeadershipMember) return;
+    if (view === 'visitors' && !currentCanSeeVisitors) return;
     // Unsaved daybook guard
     if (daybookIsEditing && view !== 'daybook') {
       if (!confirm('You have unsaved changes in the Daybook. Leave without saving?')) return;
@@ -8122,15 +8605,17 @@ const firebaseConfig = {
         (view === 'naplan'     && t.includes('naplan')) ||
         (view === 'meetings'   && t.includes('meeting') && !t.includes('leadership')) ||
         (view === 'leadershipMeetings' && t.includes('leadership')) ||
+        (view === 'leadershipMeetings' && currentIsAdmin && t.includes('admin')) ||
         (view === 'documents'  && t.includes('document')) ||
         (view === 'hub'        && t.includes('hub')) ||
         (view === 'suggest'    && t.includes('suggest')) ||
         (view === 'leave'      && t.includes('leave request')) ||
+        (view === 'visitors'   && t.includes('visitors')) ||
         (view === 'admin'      && t.includes('admin'))
       ) b.classList.add('active');
     });
     if (view === 'tickets')  { renderDashboard(); renderAllTickets(allTickets); setupReportDropdowns(); applyFilters(); }
-    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
+    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); visitorsAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
     if (view === 'naplan' && !_npInited) { _npInited = true; npInitDashboard(); }
     if (view === 'meetings') meetingsInit();
     if (view === 'leadershipMeetings') lmInit();
@@ -8138,6 +8623,7 @@ const firebaseConfig = {
     if (view === 'hub')       hubInit();
     if (view === 'suggest')  suggestInit();
     if (view === 'leave')    leaveInit();
+    if (view === 'visitors') visitorsInit();
     if (view === 'whatsnew') whatsNewRender();
     if (view === 'planner')  plannerLoad();
     if (view === 'daybook') {
@@ -9721,7 +10207,15 @@ const firebaseConfig = {
         { icon: '📲', title: 'Coming soon: visitor sign-in',
           summary: 'We\'re testing a new way for visitors, contractors, TRTs and placement students to sign in and out at the front office using their own phone.',
           benefit: 'A quicker, tidier sign-in for visitors, and a clear record of who is on site.',
-          details: 'Visitors scan a code (and later tap a card) at the front office. The first time, they enter their details, agree to the conditions of entry and sign once. After that, signing in takes a few seconds and they get a digital badge on their phone. It is being tested over the holidays and is planned to replace the current iPad sign-in app in Term 1 2027. Nothing changes for staff yet.' }
+          details: 'Visitors scan a code (and later tap a card) at the front office. The first time, they enter their details, agree to the conditions of entry and sign once. After that, signing in takes a few seconds and they get a digital badge on their phone. It is being tested over the holidays and is planned to replace the current iPad sign-in app in Term 1 2027. Nothing changes for staff yet.' },
+        { icon: '🧭', title: 'Tidier top menu',
+          summary: 'Leave Request has moved off the top menu. Open it from the Planned Leave tile on the Home page.',
+          benefit: 'A shorter menu that fits on more screens.',
+          details: 'Nothing has been removed. Leave Request works exactly as before, from the Planned Leave tile on Home. For admins, Leadership Minutes now opens from the Admin page (leadership members who aren\'t admins still see it in the menu).' },
+        { icon: '🪪', title: 'Visitors board (selected staff)',
+          summary: 'A new Visitors page shows who is signed in on site right now, and a history of past visits.',
+          benefit: 'The front office and leadership can see at a glance who is on site, and follow up anyone who forgot to sign out.',
+          details: 'Only admins and staff chosen in Admin → Visitors can see this page. "On site now" lists everyone signed in, with who they are seeing and when they arrived, and lets you sign someone out. Anyone still signed in at 6pm is signed out automatically and flagged so it can be followed up. "History" lets you search past visits by date, name or company.' }
       ]
     },
     {
@@ -10062,7 +10556,8 @@ const firebaseConfig = {
     displays:      ['admin-kiosk', 'admin-bulletin', 'admin-clubs', 'admin-ensembles'],
     nit:           ['admin-nit'],
     notifications: ['admin-routing', 'admin-leave'],
-    keydates:      ['admin-keydates']
+    keydates:      ['admin-keydates'],
+    visitors:      ['admin-visitors']
   };
   let _adminTab = 'staff';
 
@@ -14449,6 +14944,12 @@ const firebaseConfig = {
     const mobileAdminBtn = document.getElementById('mobile-nav-admin');
     if (adminBtn && mobileAdminBtn) {
       mobileAdminBtn.style.display = adminBtn.style.display === 'none' ? 'none' : 'block';
+    }
+    // Sync visitors button
+    const visBtn       = document.getElementById('nav-visitors');
+    const mobileVisBtn = document.getElementById('mobile-nav-visitors');
+    if (visBtn && mobileVisBtn) {
+      mobileVisBtn.style.display = visBtn.style.display === 'none' ? 'none' : 'block';
     }
     // Sync leadership button
     const leadBtn       = document.getElementById('nav-leadership');

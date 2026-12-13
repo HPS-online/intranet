@@ -11,6 +11,10 @@
     gtag('js', new Date());
     gtag('config', 'G-Q51EG6B6WR');
   </script>
+  <script>
+    // 📲 Visitor sign-in link (?signin=front-office): show the sign-in screen instead of the staff login.
+    if (new URLSearchParams(window.location.search).get('signin')) document.documentElement.classList.add('signin-mode');
+  </script>
   <title>Highbury Primary — Staff Intranet</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
   <style>
@@ -1873,6 +1877,94 @@
     .trt-card-header { background: var(--navy); color: var(--white); padding: 12px 18px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--gold); }
     .trt-card-body   { padding: 16px 18px; }
   </style>
+  <!-- ══ 📲 VISITOR SIGN-IN (Stage 1) — styles. Only used when the link has ?signin=… ══ -->
+  <style>
+    html.signin-mode #auth-screen,
+    html.signin-mode #app-screen,
+    html.signin-mode #kiosk-screen { display: none !important; }
+    html.signin-mode body { background: var(--cream); }
+    #signin-screen { display: none; }
+    html.signin-mode #signin-screen { display: block; position: fixed; inset: 0; z-index: 10000; overflow-y: auto; background: var(--cream); -webkit-overflow-scrolling: touch; }
+
+    .si-top { background: var(--navy); color: #fff; padding: 18px 20px 16px; position: relative; overflow: hidden; }
+    .si-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--gold); }
+    .si-top-circle { position: absolute; right: -60px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: rgba(245,172,28,0.10); pointer-events: none; }
+    .si-top-inner { max-width: 520px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; }
+    .si-brand { line-height: 1.1; }
+    .si-brand strong { display: block; font-size: 19px; font-weight: 800; letter-spacing: 2px; }
+    .si-brand span { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: 3px; color: var(--gold); margin-top: 3px; }
+    .si-loc { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+    .si-main { max-width: 520px; margin: 0 auto; padding: 22px 18px 40px; }
+    .si-h1 { font-size: 24px; font-weight: 800; color: var(--navy); line-height: 1.2; margin-bottom: 6px; }
+    .si-sub { font-size: 14.5px; color: var(--subtext); line-height: 1.5; margin-bottom: 20px; }
+    .si-card { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
+    .si-label { display: block; font-size: 13px; font-weight: 700; color: var(--navy); margin: 14px 0 6px; }
+    .si-label:first-child { margin-top: 0; }
+    .si-label em { font-style: normal; font-weight: 500; color: var(--gray3); }
+    .si-input { width: 100%; font: inherit; font-size: 16px; color: var(--navy); background: var(--gray1); border: 2px solid transparent; border-radius: 10px; padding: 12px 14px; outline: none; -webkit-appearance: none; appearance: none; }
+    .si-input:focus { border-color: var(--gold); background: #fff; }
+    select.si-input { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+    .si-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .si-err { display: none; background: #fdecea; color: #b42318; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; margin-bottom: 14px; }
+    .si-err.show { display: block; }
+
+    .si-btn { display: block; width: 100%; font: inherit; font-size: 16px; font-weight: 700; border: none; border-radius: 12px; padding: 15px 18px; cursor: pointer; background: var(--navy); color: #fff; box-shadow: 0 4px 14px rgba(36,43,99,0.25); }
+    .si-btn:active { transform: translateY(1px); }
+    .si-btn[disabled] { opacity: .6; cursor: default; }
+    .si-btn-gold { background: var(--gold); color: var(--navy); box-shadow: 0 4px 14px rgba(245,172,28,0.35); }
+    .si-btn-ghost { background: transparent; color: var(--subtext); box-shadow: none; font-weight: 600; font-size: 14px; padding: 12px; }
+    .si-btn-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin-top: 6px; }
+    .si-btn-row .si-btn-ghost { width: auto; }
+
+    .si-types { display: grid; gap: 10px; }
+    .si-type { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; background: #fff; border: 2px solid transparent; border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); cursor: pointer; color: var(--navy); }
+    .si-type:active { border-color: var(--gold); }
+    .si-type-icon { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .si-type-name { font-weight: 700; font-size: 16px; }
+    .si-type-desc { font-size: 12.5px; color: var(--subtext); margin-top: 2px; }
+    .si-type-arrow { margin-left: auto; color: var(--gray3); font-size: 20px; }
+
+    .si-steps { display: flex; gap: 6px; margin-bottom: 18px; }
+    .si-steps span { flex: 1; height: 5px; border-radius: 3px; background: var(--gray2); }
+    .si-steps span.on { background: var(--gold); }
+    .si-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; margin-bottom: 10px; }
+
+    .si-conds { list-style: none; margin: 0; padding: 0; }
+    .si-conds li { position: relative; padding: 9px 0 9px 28px; font-size: 14px; line-height: 1.45; color: var(--navy); border-bottom: 1px solid var(--gray1); }
+    .si-conds li:last-child { border-bottom: none; }
+    .si-conds li::before { content: '✓'; position: absolute; left: 2px; top: 9px; width: 18px; height: 18px; border-radius: 50%; background: var(--gold-light); color: var(--gold-dark); font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .si-check { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; font-weight: 600; color: var(--navy); line-height: 1.4; cursor: pointer; padding: 4px 0; }
+    .si-check input { width: 24px; height: 24px; flex-shrink: 0; accent-color: var(--navy); margin-top: 0; }
+    .si-details summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--subtext); padding: 8px 0 2px; }
+    .si-induction { background: var(--gold-light); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; line-height: 1.5; color: var(--navy); margin-bottom: 12px; }
+
+    .si-sig-wrap { position: relative; }
+    .si-sig { display: block; width: 100%; height: 170px; background: var(--gray1); border: 2px dashed var(--gray2); border-radius: 12px; touch-action: none; cursor: crosshair; }
+    .si-sig-hint { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: var(--gray3); font-size: 14px; pointer-events: none; }
+    .si-sig-clear { position: absolute; right: 8px; top: 8px; font: inherit; font-size: 12px; font-weight: 700; background: #fff; color: var(--subtext); border: 1px solid var(--gray2); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+    .si-privacy { font-size: 12.5px; line-height: 1.55; color: var(--subtext); background: var(--gray1); border-radius: 10px; padding: 12px 14px; }
+    .si-privacy strong { color: var(--navy); }
+
+    .si-badge { background: #fff; border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden; margin-bottom: 18px; }
+    .si-badge-band { padding: 14px 18px; color: #fff; display: flex; justify-content: space-between; align-items: center; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; font-size: 13px; }
+    .si-badge-body { padding: 20px 18px 18px; }
+    .si-badge-name { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1.15; }
+    .si-badge-org { font-size: 15px; color: var(--subtext); font-weight: 600; margin-top: 4px; }
+    .si-badge-rows { margin-top: 16px; border-top: 1px solid var(--gray1); }
+    .si-badge-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray1); font-size: 14px; }
+    .si-badge-rows div span:first-child { color: var(--subtext); }
+    .si-badge-rows div span:last-child { font-weight: 700; color: var(--navy); text-align: right; }
+    .si-live { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--navy); color: #fff; padding: 10px; font-family: 'DM Mono', monospace; font-size: 15px; }
+    .si-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #2ecc71; animation: siPulse 1.4s ease-in-out infinite; }
+    @keyframes siPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+
+    .si-big-tick { width: 84px; height: 84px; border-radius: 50%; background: var(--gold); color: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 800; margin: 26px auto 18px; box-shadow: 0 8px 26px rgba(245,172,28,0.4); }
+    .si-center { text-align: center; }
+    .si-spinner { width: 40px; height: 40px; border: 4px solid var(--gray2); border-top-color: var(--gold); border-radius: 50%; margin: 60px auto 16px; animation: siSpin .8s linear infinite; }
+    @keyframes siSpin { to { transform: rotate(360deg); } }
+    .si-foot { text-align: center; font-size: 11.5px; color: var(--gray3); padding: 0 18px 30px; }
+  </style>
 </head>
 <body>
 
@@ -2415,6 +2507,22 @@
   });
 })();
 </script>
+
+<!-- ══ 📲 VISITOR SIGN-IN SCREEN (Stage 1) ══
+     Shown only when the link has ?signin=<location>, e.g. ?signin=front-office (QR code / NFC card).
+     Content is drawn by the "VISITOR SIGN-IN" script near the bottom of this file. -->
+<div id="signin-screen" aria-live="polite">
+  <div class="si-top">
+    <div class="si-top-circle"></div>
+    <div class="si-top-inner">
+      <div class="si-brand"><strong>HIGHBURY</strong><span>PRIMARY SCHOOL</span></div>
+      <div class="si-loc" id="si-loc">Sign in</div>
+    </div>
+  </div>
+  <div class="si-main" id="si-main"><div class="si-spinner"></div></div>
+  <div class="si-foot">Highbury Primary School · Visitor sign-in</div>
+</div>
+<!-- END VISITOR SIGN-IN SCREEN -->
 
 <div id="auth-screen">
 
@@ -7563,6 +7671,8 @@ const firebaseConfig = {
   // AUTH STATE — allowlist check
   // ══════════════════════════════════════
   onAuthStateChanged(auth, async user => {
+    // 📲 Visitor sign-in page: the staff app stays asleep (the sign-in screen has its own connection).
+    if (document.documentElement.classList.contains('signin-mode')) return;
     console.log('AUTH STATE CHANGED — user:', user ? user.email : 'null');
     if (user) {
       // 1. Must be a school email
@@ -7678,6 +7788,26 @@ const firebaseConfig = {
     setupReportDropdowns();
     showView('home');
     ttLoadYardDutyLive(); // pre-load so it's ready the moment Timetables is opened
+    if (currentIsAdmin) signinSyncHosts(); // 📲 keep the visitor sign-in "Who are you seeing?" list up to date
+  }
+
+  // 📲 VISITOR SIGN-IN — host list.
+  // Visitors aren't HPS Online users, so they can't read the staff list. This keeps a copy of
+  // staff NAMES only (no emails) in kiosk_config/signin_hosts, which the sign-in page can read.
+  // Runs quietly whenever an admin signs in, and only saves if the list has changed.
+  async function signinSyncHosts() {
+    try {
+      const snap = await getDocs(collection(db, 'allowed_users'));
+      const names = snap.docs
+        .map(d => String(d.data().name || '').trim())
+        .filter(n => n && !n.includes('@'))
+        .sort((a, b) => a.localeCompare(b));
+      const ref = doc(db, 'kiosk_config', 'signin_hosts');
+      const cur = await getDoc(ref);
+      const old = cur.exists() ? (cur.data().names || []) : [];
+      if (JSON.stringify(old) === JSON.stringify(names)) return;
+      await setDoc(ref, { names, updatedAt: serverTimestamp() });
+    } catch (e) { console.warn('Visitor sign-in host list not updated', e); }
   }
 
   // ══════════════════════════════════════
@@ -9582,6 +9712,16 @@ const firebaseConfig = {
   //   "Seen" is saved on their staff record (allowed_users/{email}.whatsNewSeen), so it follows them
   //   across devices. Firestore rules let staff update only lastLogin and whatsNewSeen on their own record.
   const CHANGELOG = [
+    {
+      id: '2026-12-13',
+      date: '13 December 2026',
+      items: [
+        { icon: '📲', title: 'Coming soon: visitor sign-in',
+          summary: 'We\'re testing a new way for visitors, contractors, TRTs and placement students to sign in and out at the front office using their own phone.',
+          benefit: 'A quicker, tidier sign-in for visitors, and a clear record of who is on site.',
+          details: 'Visitors scan a code (and later tap a card) at the front office. The first time, they enter their details, agree to the conditions of entry and sign once. After that, signing in takes a few seconds and they get a digital badge on their phone. It is being tested over the holidays and is planned to replace the current iPad sign-in app in Term 1 2027. Nothing changes for staff yet.' }
+      ]
+    },
     {
       id: '2026-12-12',
       date: '12 December 2026',
@@ -14690,5 +14830,671 @@ const firebaseConfig = {
 <!-- EmailJS SDK -->
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
+<script type="module">
+// ══════════════════════════════════════════════════════════════════════
+// 📲 VISITOR SIGN-IN (NFC / QR) — Stage 1
+// ──────────────────────────────────────────────────────────────────────
+// Opens when the link has ?signin=<location>, e.g.
+//     https://hps-online.github.io/intranet/?signin=front-office
+// The QR code (and later the NFC card) at the front office opens this link.
+// Design brief: project doc claude/nfc-signin-design.md
+//
+// HOW IT WORKS
+//  • Uses its OWN Firebase connection (named "visitor-signin") with Anonymous Auth.
+//    Each visitor's phone gets a permanent ID with no password, so the phone is
+//    remembered next time. Because it's a separate connection, a staff member's
+//    HPS Online login on the same phone is never touched.
+//  • First visit: type → details → conditions of entry + signature → purpose/host → badge.
+//  • Every visit after: "Welcome back" → purpose/host (pre-filled) → tick conditions → badge.
+//  • Scan/tap again while signed in → badge with one Sign out button.
+//
+// DATA (Firestore)
+//  • visitor_profiles/{uid}  — one per phone: details, signature (small image string,
+//                              kept in Firestore in Sydney, not Storage), last purpose/host,
+//                              currentVisitId (the visit they're signed in to, if any).
+//  • site_visits/{id}        — one per visit: name, type, organisation, purpose, host,
+//                              location, status 'in'/'out', signedInAt, signedOutAt.
+//  • kiosk_config/signin_hosts — staff NAMES only (no emails) for the "Who are you seeing?"
+//                              list. Refreshed automatically when an admin signs in to HPS Online.
+//
+// SETTINGS (edit here for now — they move to the Admin tab in Stage 3)
+//  SI_TYPES, SI_PURPOSES, SI_CONDITIONS, SI_CONTRACTOR_INDUCTION, SI_LOCATIONS below.
+//
+// NEEDS: Firebase console → Authentication → Sign-in method → Anonymous → Enabled.
+// Buttons use data-si="…" attributes (handled by one click listener at the bottom),
+// so no onclick proxy stubs are needed.
+// ══════════════════════════════════════════════════════════════════════
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, signOut as siFbSignOut }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const SI_PARAM = new URLSearchParams(window.location.search).get('signin');
+
+// Same project as the main HPS Online config (see FIREBASE CONFIG in the main script).
+const SI_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBgmwnVgncQkEUXRFemlaOOhZYO9zBx3eI",
+  authDomain: "hps-net.firebaseapp.com",
+  projectId: "hps-net",
+  storageBucket: "hps-net.firebasestorage.app",
+  messagingSenderId: "789588618229",
+  appId: "1:789588618229:web:723e69da3a665a2c62cebc"
+};
+
+// ── Settings ─────────────────────────────────────────────────────────
+const SI_TYPES = [
+  { id: 'visitor',    label: 'Visitor',                         desc: 'Parents, guests, meetings, deliveries',      colour: '#2563eb', icon: '👋' },
+  { id: 'contractor', label: 'Contractor',                      desc: 'Trades, maintenance, service providers',     colour: '#ea580c', icon: '🛠️' },
+  { id: 'trt',        label: 'TRT',                             desc: 'Temporary relief teacher',                   colour: '#059669', icon: '🍎' },
+  { id: 'placement',  label: 'Pre-Service Teacher / Placement', desc: 'University placement students',              colour: '#7c3aed', icon: '🎓' },
+  { id: 'staff',      label: 'Staff',                           desc: 'Highbury staff',                             colour: '#242b63', icon: '🏫' }
+];
+
+const SI_PURPOSES = {
+  visitor:    ['Meeting', 'Parent/carer meeting', 'Event/assembly', 'Delivery', 'Other'],
+  contractor: ['Maintenance/repair', 'Inspection/quote', 'Installation', 'Delivery', 'Other'],
+  trt:        ['Relief teaching'],
+  placement:  ['Placement day'],
+  staff:      []
+};
+
+// Types that must name the staff member they're seeing
+const SI_HOST_REQUIRED = { visitor: true, contractor: true };
+
+const SI_CONDITIONS = [
+  'No smoking or vaping anywhere on school grounds or within 10 metres of the boundary.',
+  'In an emergency, follow staff directions and go to the emergency assembly area or safe invacuation location.',
+  'Report any incidents or hazards (including near misses) to your host.',
+  'Sign out before leaving the site.',
+  'I am not permitted to take images or videos of children, and I need to seek approval before taking any images at the site.'
+];
+
+// ⚠️ PLACEHOLDER — replace with the wording from the paper contractor induction sheet.
+const SI_CONTRACTOR_INDUCTION =
+  'I have completed the Highbury Primary School contractor induction. I will report to the front office on arrival, ' +
+  'follow the school\'s work health and safety requirements, and check with the front office or my host before starting work.';
+
+// Friendly names for each sign-in point (the ?signin= value in the link)
+const SI_LOCATIONS = { 'front-office': 'Front office' };
+
+// ── State ────────────────────────────────────────────────────────────
+const si = {
+  db: null, auth: null, user: null,
+  profile: null,   // visitor_profiles/{uid} data, or null on a first visit
+  visit: null,     // current open site_visits record ({id, ...data}) if signed in
+  draft: {},       // what they've typed so far on the first-visit form
+  hosts: null,     // staff names for the host list
+  sigInk: 0,       // how much has been drawn on the signature pad
+  clockTimer: null
+};
+
+// ── Small helpers ────────────────────────────────────────────────────
+function siEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function siType(id) { return SI_TYPES.find(t => t.id === id) || SI_TYPES[0]; }
+function siLocationName() {
+  if (SI_LOCATIONS[SI_PARAM]) return SI_LOCATIONS[SI_PARAM];
+  const s = String(SI_PARAM || '').replace(/[-_]+/g, ' ').trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Sign in';
+}
+function siTime(d) {
+  return d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Adelaide' })
+    .replace(/\s/g, '').toLowerCase();
+}
+function siClockTime(d) {
+  return d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Australia/Adelaide' });
+}
+function siDateLong(d) {
+  return d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Australia/Adelaide' });
+}
+function siYmd(d) {  // YYYY-MM-DD in Adelaide time
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Adelaide', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function siNormMobile(s) {  // "+61 412 345 678" → "0412345678"
+  let m = String(s || '').replace(/[^\d+]/g, '');
+  if (m.startsWith('+61')) m = '0' + m.slice(3);
+  else if (m.startsWith('61') && m.length === 11) m = '0' + m.slice(2);
+  return m.replace(/\+/g, '');
+}
+function siVal(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function siMain() { return document.getElementById('si-main'); }
+function siShowErr(msg) {
+  const el = document.getElementById('si-err');
+  if (!el) { alert(msg); return; }
+  el.textContent = msg; el.classList.add('show');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function siSteps(n, total) {
+  let h = '<div class="si-steps">';
+  for (let i = 1; i <= total; i++) h += `<span class="${i <= n ? 'on' : ''}"></span>`;
+  return h + '</div>';
+}
+function siChip(typeId) {
+  const t = siType(typeId);
+  return `<span class="si-chip" style="background:${t.colour}">${t.icon} ${siEsc(t.label)}</span>`;
+}
+function siRender(html) {
+  if (si.clockTimer) { clearInterval(si.clockTimer); si.clockTimer = null; }
+  siMain().innerHTML = html;
+  document.getElementById('signin-screen').scrollTop = 0;
+}
+function siBusy(btnId, busy, text) {
+  const b = document.getElementById(btnId);
+  if (!b) return;
+  if (busy) { b.dataset.label = b.textContent; b.textContent = text || 'Please wait…'; b.disabled = true; }
+  else { b.textContent = b.dataset.label || b.textContent; b.disabled = false; }
+}
+function siFriendlyError(e) {
+  const code = (e && e.code) || '';
+  if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation')
+    return 'Sign-in isn\'t switched on yet. Please sign in at the front office.';
+  if (code === 'auth/network-request-failed' || code === 'unavailable')
+    return 'No internet connection. Please check your connection and try again.';
+  if (code === 'permission-denied')
+    return 'Something went wrong saving your sign-in. Please try again, or sign in at the front office.';
+  return 'Something went wrong. Please try again, or sign in at the front office.';
+}
+
+// ── Start ────────────────────────────────────────────────────────────
+async function siStart() {
+  document.title = 'Sign in — Highbury Primary School';
+  document.getElementById('si-loc').textContent = '📍 ' + siLocationName();
+  try {
+    if (!si.auth) {
+      const app = initializeApp(SI_FIREBASE_CONFIG, 'visitor-signin');
+      si.auth = getAuth(app);
+      si.db = getFirestore(app);
+    }
+    // Wait for the saved phone ID (if any) to load, then sign in anonymously if there isn't one.
+    si.user = await new Promise(resolve => {
+      const stop = onAuthStateChanged(si.auth, u => { stop(); resolve(u); });
+    });
+    if (!si.user) si.user = (await signInAnonymously(si.auth)).user;
+    await siLoadState();
+    siRoute();
+  } catch (e) {
+    console.error('Visitor sign-in start failed', e);
+    siRenderError(siFriendlyError(e));
+  }
+}
+
+async function siLoadState() {
+  si.profile = null; si.visit = null;
+  const pSnap = await getDoc(doc(si.db, 'visitor_profiles', si.user.uid));
+  if (!pSnap.exists()) return;
+  si.profile = pSnap.data();
+  if (si.profile.currentVisitId) {
+    try {
+      const vSnap = await getDoc(doc(si.db, 'site_visits', si.profile.currentVisitId));
+      if (vSnap.exists()) {
+        const v = { id: vSnap.id, ...vSnap.data() };
+        // Only count it as "signed in" if it's still open AND from today.
+        // (Older open visits will be flagged by the 6pm auto sign-out in Stage 2.)
+        if (v.status === 'in' && v.ymd === siYmd(new Date())) si.visit = v;
+      }
+    } catch (e) { console.warn('Could not load current visit', e); }
+  }
+}
+
+function siRoute() {
+  if (si.visit) return siRenderBadge(false);
+  if (si.profile) return siRenderWelcomeBack();
+  return siRenderType();
+}
+
+async function siLoadHosts() {
+  if (si.hosts) return si.hosts;
+  try {
+    const snap = await getDoc(doc(si.db, 'kiosk_config', 'signin_hosts'));
+    si.hosts = snap.exists() ? (snap.data().names || []) : [];
+  } catch (e) { si.hosts = []; }
+  return si.hosts;
+}
+
+// ── Screen: choose type (first visit, step 1) ───────────────────────
+function siRenderType() {
+  siRender(`
+    ${siSteps(1, 4)}
+    <div class="si-h1">Welcome to Highbury</div>
+    <div class="si-sub">Looks like it's your first time signing in on this phone. It takes about a minute, and next time it's just a few seconds.</div>
+    <div class="si-types">
+      ${SI_TYPES.map(t => `
+        <button class="si-type" data-si="pick-type" data-type="${t.id}">
+          <span class="si-type-icon" style="background:${t.colour}1a">${t.icon}</span>
+          <span><span class="si-type-name">${siEsc(t.label)}</span><span class="si-type-desc" style="display:block">${siEsc(t.desc)}</span></span>
+          <span class="si-type-arrow">›</span>
+        </button>`).join('')}
+    </div>`);
+}
+
+function siRenderStaffSoon() {
+  siRender(`
+    <div class="si-big-tick">🏫</div>
+    <div class="si-center">
+      <div class="si-h1">Staff sign-in is coming soon</div>
+      <div class="si-sub">Signing in is optional for Highbury staff, and it isn't switched on yet. You don't need to do anything for now.</div>
+    </div>
+    <button class="si-btn si-btn-ghost" data-si="back-type">‹ Back</button>`);
+}
+
+// ── Screen: details (first visit, step 2) ───────────────────────────
+function siRenderDetails() {
+  const d = si.draft, t = d.type;
+  const orgLabel = t === 'contractor' ? 'Company' : t === 'placement' ? 'University' : 'Organisation';
+  const orgReq = (t === 'contractor' || t === 'placement');
+  siRender(`
+    ${siSteps(2, 4)}
+    ${siChip(t)}
+    <div class="si-h1">Your details</div>
+    <div class="si-sub">So we know who's on site.</div>
+    <div class="si-err" id="si-err"></div>
+    <div class="si-card">
+      <div class="si-row2">
+        <div><label class="si-label" for="si-first">First name</label>
+          <input class="si-input" id="si-first" autocomplete="given-name" value="${siEsc(d.firstName)}"></div>
+        <div><label class="si-label" for="si-last">Last name</label>
+          <input class="si-input" id="si-last" autocomplete="family-name" value="${siEsc(d.lastName)}"></div>
+      </div>
+      <label class="si-label" for="si-mobile">Mobile</label>
+      <input class="si-input" id="si-mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="04xx xxx xxx" value="${siEsc(d.mobile)}">
+      <label class="si-label" for="si-email">Email <em>(optional)</em></label>
+      <input class="si-input" id="si-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="${siEsc(d.email)}">
+      <label class="si-label" for="si-org">${orgLabel} ${orgReq ? '' : '<em>(optional)</em>'}</label>
+      <input class="si-input" id="si-org" autocomplete="organization" value="${siEsc(d.organisation)}">
+      ${t === 'placement' ? `
+        <label class="si-label" for="si-super">Supervising teacher</label>
+        <input class="si-input" id="si-super" value="${siEsc(d.supervisor)}">
+        <div class="si-row2">
+          <div><label class="si-label" for="si-pstart">Placement starts</label>
+            <input class="si-input" id="si-pstart" type="date" value="${siEsc(d.placementStart)}"></div>
+          <div><label class="si-label" for="si-pend">Placement ends</label>
+            <input class="si-input" id="si-pend" type="date" value="${siEsc(d.placementEnd)}"></div>
+        </div>` : ''}
+    </div>
+    ${t === 'contractor' ? `
+      <div class="si-card">
+        <label class="si-label">Contractor induction</label>
+        <div class="si-induction">${siEsc(SI_CONTRACTOR_INDUCTION)}</div>
+        <label class="si-check"><input type="checkbox" id="si-induct" ${d.inductionAgreed ? 'checked' : ''}> I agree</label>
+      </div>` : ''}
+    <div class="si-btn-row">
+      <button class="si-btn si-btn-ghost" data-si="back-type">‹ Back</button>
+      <button class="si-btn" data-si="details-next">Next</button>
+    </div>`);
+}
+
+function siSaveDetailsDraft() {
+  const d = si.draft;
+  d.firstName = siVal('si-first'); d.lastName = siVal('si-last');
+  d.mobile = siVal('si-mobile'); d.email = siVal('si-email').toLowerCase();
+  d.organisation = siVal('si-org');
+  if (d.type === 'placement') { d.supervisor = siVal('si-super'); d.placementStart = siVal('si-pstart'); d.placementEnd = siVal('si-pend'); }
+  if (d.type === 'contractor') { const c = document.getElementById('si-induct'); d.inductionAgreed = !!(c && c.checked); }
+}
+
+function siDetailsNext() {
+  siSaveDetailsDraft();
+  const d = si.draft;
+  if (!d.firstName || !d.lastName) return siShowErr('Please enter your first and last name.');
+  const m = siNormMobile(d.mobile);
+  if (m.length < 8 || m.length > 15) return siShowErr('Please enter a valid mobile number.');
+  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return siShowErr('That email address doesn\'t look right. You can leave it blank.');
+  if (d.type === 'contractor' && !d.organisation) return siShowErr('Please enter your company name.');
+  if (d.type === 'placement') {
+    if (!d.organisation) return siShowErr('Please enter your university.');
+    if (!d.supervisor) return siShowErr('Please enter your supervising teacher.');
+    if (d.placementStart && d.placementEnd && d.placementEnd < d.placementStart) return siShowErr('The placement end date is before the start date.');
+  }
+  if (d.type === 'contractor' && !d.inductionAgreed) return siShowErr('Please read the contractor induction and tick "I agree".');
+  siRenderConditions();
+}
+
+// ── Screen: conditions of entry + signature (first visit, step 3) ───
+function siRenderConditions() {
+  siRender(`
+    ${siSteps(3, 4)}
+    ${siChip(si.draft.type)}
+    <div class="si-h1">Conditions of entry</div>
+    <div class="si-sub">Please read these and sign below. You only sign once — next time you just tick to agree.</div>
+    <div class="si-err" id="si-err"></div>
+    <div class="si-card">
+      <ul class="si-conds">${SI_CONDITIONS.map(c => `<li>${siEsc(c)}</li>`).join('')}</ul>
+    </div>
+    <div class="si-card">
+      <label class="si-check"><input type="checkbox" id="si-agree" ${si.draft.conditionsAgreed ? 'checked' : ''}> I agree to the conditions of entry</label>
+      <label class="si-label" style="margin-top:16px">Sign with your finger</label>
+      <div class="si-sig-wrap">
+        <canvas class="si-sig" id="si-sig"></canvas>
+        <div class="si-sig-hint" id="si-sig-hint">Sign here</div>
+        <button class="si-sig-clear" data-si="sig-clear" type="button">Clear</button>
+      </div>
+      <div style="font-size:12px;color:var(--subtext);margin-top:8px">By signing you accept the conditions of entry for this site. Please remember to sign out before you leave.</div>
+    </div>
+    <div class="si-privacy">
+      <strong>Your privacy.</strong> Highbury Primary School keeps a record of everyone on site to help keep children and adults safe, and so we know who is here in an emergency.
+      We collect your name, mobile, email (if given), organisation, signature, and the date, time and reason for each visit.
+      Records are kept for 7 years and can only be seen by school staff who manage visitor records.
+      This phone is remembered (no password) so signing in next time takes a few seconds. No photos are taken.
+    </div>
+    <div class="si-btn-row" style="margin-top:16px">
+      <button class="si-btn si-btn-ghost" data-si="back-details">‹ Back</button>
+      <button class="si-btn" data-si="conditions-next">Next</button>
+    </div>`);
+  siInitPad();
+}
+
+function siInitPad() {
+  const c = document.getElementById('si-sig');
+  if (!c) return;
+  const ratio = Math.max(window.devicePixelRatio || 1, 1);
+  const rect = c.getBoundingClientRect();
+  c.width = Math.round(rect.width * ratio);
+  c.height = Math.round(rect.height * ratio);
+  const ctx = c.getContext('2d');
+  ctx.scale(ratio, ratio);
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#242b63'; ctx.fillStyle = '#242b63';
+  si.sigInk = 0;
+  let drawing = false, last = null;
+  const pos = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const hint = () => { const h = document.getElementById('si-sig-hint'); if (h) h.style.display = 'none'; };
+  c.addEventListener('pointerdown', e => {
+    drawing = true; last = pos(e); hint();
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    ctx.beginPath(); ctx.arc(last.x, last.y, 1.3, 0, Math.PI * 2); ctx.fill();
+    si.sigInk++; e.preventDefault();
+  });
+  c.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p; si.sigInk++; e.preventDefault();
+  });
+  const end = () => { drawing = false; };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+  c.addEventListener('pointerleave', end);
+}
+
+function siClearPad() {
+  const c = document.getElementById('si-sig');
+  if (!c) return;
+  c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  si.sigInk = 0;
+  const h = document.getElementById('si-sig-hint'); if (h) h.style.display = '';
+}
+
+// Shrinks the signature to a small PNG string (about 10–30 KB) to store in Firestore.
+function siSignatureData() {
+  const c = document.getElementById('si-sig');
+  const w = 480, h = Math.round(480 * c.height / c.width);
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  out.getContext('2d').drawImage(c, 0, 0, w, h);
+  return out.toDataURL('image/png');
+}
+
+function siConditionsNext() {
+  const agree = document.getElementById('si-agree');
+  si.draft.conditionsAgreed = !!(agree && agree.checked);
+  if (!si.draft.conditionsAgreed) return siShowErr('Please tick "I agree to the conditions of entry".');
+  if (si.sigInk < 12) return siShowErr('Please sign in the box with your finger.');
+  si.draft.signature = siSignatureData();
+  siRenderVisitForm(true);
+}
+
+// ── Screen: purpose + host (first visit step 4, and returning visits) ──
+async function siRenderVisitForm(isFirst) {
+  const typeId = isFirst ? si.draft.type : si.profile.type;
+  const p = si.profile || {};
+  const purposes = SI_PURPOSES[typeId] || ['Other'];
+  const lastPurpose = isFirst ? '' : (p.lastPurpose || '');
+  const knownPurpose = purposes.includes(lastPurpose) ? lastPurpose : (lastPurpose ? 'Other' : (purposes.length === 1 ? purposes[0] : ''));
+  const otherText = (lastPurpose && !purposes.includes(lastPurpose)) ? lastPurpose : '';
+  const hostReq = !!SI_HOST_REQUIRED[typeId];
+  const org = p.organisation ? ` <span style="color:var(--subtext);font-weight:600">(${siEsc(p.organisation)})</span>` : '';
+
+  siRender(`
+    ${isFirst ? siSteps(4, 4) : ''}
+    ${siChip(typeId)}
+    ${isFirst
+      ? `<div class="si-h1">About today's visit</div><div class="si-sub">Last step.</div>`
+      : `<div class="si-h1">Welcome back, ${siEsc(p.firstName)}${org}</div><div class="si-sub">Check today's visit details and sign in.</div>`}
+    <div class="si-err" id="si-err"></div>
+    <div class="si-card">
+      <label class="si-label" for="si-purpose">Reason for visit</label>
+      <select class="si-input" id="si-purpose">
+        ${purposes.length > 1 ? `<option value="">Choose…</option>` : ''}
+        ${purposes.map(x => `<option ${x === knownPurpose ? 'selected' : ''}>${siEsc(x)}</option>`).join('')}
+      </select>
+      <div id="si-other-wrap" style="display:${knownPurpose === 'Other' ? 'block' : 'none'}">
+        <label class="si-label" for="si-other">Tell us briefly</label>
+        <input class="si-input" id="si-other" maxlength="100" value="${siEsc(otherText)}">
+      </div>
+      <label class="si-label" for="si-host">Who are you seeing? ${hostReq ? '' : '<em>(optional)</em>'}</label>
+      <input class="si-input" id="si-host" list="si-hosts" autocomplete="off" placeholder="Start typing a name" value="${siEsc(isFirst ? '' : (p.lastHost || ''))}">
+      <datalist id="si-hosts"></datalist>
+    </div>
+    ${isFirst ? '' : `
+      <div class="si-card">
+        <label class="si-check"><input type="checkbox" id="si-agree"> I agree to the conditions of entry</label>
+        <details class="si-details"><summary>Read the conditions</summary>
+          <ul class="si-conds" style="margin-top:6px">${SI_CONDITIONS.map(c => `<li>${siEsc(c)}</li>`).join('')}</ul>
+        </details>
+      </div>`}
+    <button class="si-btn si-btn-gold" id="si-go" data-si="${isFirst ? 'submit-first' : 'submit-return'}">Sign in</button>
+    ${isFirst
+      ? `<button class="si-btn si-btn-ghost" data-si="back-conditions">‹ Back</button>`
+      : `<button class="si-btn si-btn-ghost" data-si="not-me">Not ${siEsc(p.firstName)}? Start again</button>`}`);
+
+  const sel = document.getElementById('si-purpose');
+  sel.addEventListener('change', () => {
+    document.getElementById('si-other-wrap').style.display = sel.value === 'Other' ? 'block' : 'none';
+  });
+  const names = await siLoadHosts();
+  const dl = document.getElementById('si-hosts');
+  if (dl) dl.innerHTML = ['Front office', ...names].map(n => `<option value="${siEsc(n)}"></option>`).join('');
+}
+
+function siReadVisitForm(typeId) {
+  let purpose = siVal('si-purpose');
+  if (purpose === 'Other') purpose = siVal('si-other');
+  const host = siVal('si-host');
+  if (!purpose) { siShowErr(siVal('si-purpose') === 'Other' ? 'Please tell us briefly why you\'re visiting.' : 'Please choose a reason for your visit.'); return null; }
+  if (SI_HOST_REQUIRED[typeId] && !host) { siShowErr('Please tell us who you\'re seeing. If you\'re not sure, choose "Front office".'); return null; }
+  return { purpose: purpose.slice(0, 100), host: host.slice(0, 80) };
+}
+
+function siVisitRecord(profile, v) {
+  return {
+    uid: si.user.uid,
+    type: profile.type,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    organisation: profile.organisation || '',
+    purpose: v.purpose,
+    host: v.host,
+    location: String(SI_PARAM || '').slice(0, 40),
+    method: 'link',            // 'link' = QR/plain link. Stage 4 adds 'nfc' once the secure tap check is in.
+    status: 'in',
+    signedInAt: serverTimestamp(),
+    signedOutAt: null,
+    ymd: siYmd(new Date())
+  };
+}
+
+// Saves the visit, links it to the profile, then shows the badge.
+async function siCreateVisit(profile, v) {
+  const ref = await addDoc(collection(si.db, 'site_visits'), siVisitRecord(profile, v));
+  await updateDoc(doc(si.db, 'visitor_profiles', si.user.uid), {
+    currentVisitId: ref.id,
+    lastPurpose: v.purpose,
+    lastHost: v.host,
+    lastVisitAt: serverTimestamp(),
+    conditionsAgreedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  const snap = await getDoc(ref);
+  si.visit = { id: ref.id, ...snap.data() };
+  si.profile = { ...profile, currentVisitId: ref.id, lastPurpose: v.purpose, lastHost: v.host };
+  siRenderBadge(true);
+}
+
+async function siSubmitFirst() {
+  const d = si.draft;
+  const v = siReadVisitForm(d.type);
+  if (!v) return;
+  siBusy('si-go', true, 'Signing in…');
+  try {
+    const profile = {
+      type: d.type,
+      firstName: d.firstName.slice(0, 60),
+      lastName: d.lastName.slice(0, 60),
+      mobile: siNormMobile(d.mobile),
+      email: d.email || '',
+      organisation: (d.organisation || '').slice(0, 80),
+      signature: d.signature,
+      conditionsAgreedAt: serverTimestamp(),
+      location: String(SI_PARAM || '').slice(0, 40),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    if (d.type === 'placement') {
+      profile.placement = {
+        supervisor: (d.supervisor || '').slice(0, 80),
+        startDate: d.placementStart || '',
+        endDate: d.placementEnd || ''
+      };
+    }
+    if (d.type === 'contractor') profile.contractorInductionAgreedAt = serverTimestamp();
+    await setDoc(doc(si.db, 'visitor_profiles', si.user.uid), profile);
+    await siCreateVisit(profile, v);
+    si.draft = {};
+  } catch (e) {
+    console.error('First sign-in failed', e);
+    siBusy('si-go', false);
+    siShowErr(siFriendlyError(e));
+  }
+}
+
+async function siSubmitReturn() {
+  const v = siReadVisitForm(si.profile.type);
+  if (!v) return;
+  const agree = document.getElementById('si-agree');
+  if (!agree || !agree.checked) return siShowErr('Please tick "I agree to the conditions of entry".');
+  siBusy('si-go', true, 'Signing in…');
+  try {
+    await siCreateVisit(si.profile, v);
+  } catch (e) {
+    console.error('Returning sign-in failed', e);
+    siBusy('si-go', false);
+    siShowErr(siFriendlyError(e));
+  }
+}
+
+function siRenderWelcomeBack() { siRenderVisitForm(false); }
+
+// ── Screen: digital badge (signed in) ───────────────────────────────
+function siRenderBadge(justSignedIn) {
+  const v = si.visit;
+  const t = siType(v.type);
+  const inAt = v.signedInAt && v.signedInAt.toDate ? v.signedInAt.toDate() : new Date();
+  siRender(`
+    ${justSignedIn ? `<div class="si-center" style="margin:4px 0 14px"><div class="si-h1">Signed in ✓</div>
+      <div class="si-sub" style="margin-bottom:0">Show this badge if a staff member asks.</div></div>` : ''}
+    <div class="si-badge">
+      <div class="si-badge-band" style="background:${t.colour}"><span>${t.icon} ${siEsc(t.label)}</span><span>On site</span></div>
+      <div class="si-badge-body">
+        <div class="si-badge-name">${siEsc(v.firstName)} ${siEsc(v.lastName)}</div>
+        ${v.organisation ? `<div class="si-badge-org">${siEsc(v.organisation)}</div>` : ''}
+        <div class="si-badge-rows">
+          ${v.host ? `<div><span>Seeing</span><span>${siEsc(v.host)}</span></div>` : ''}
+          <div><span>Reason</span><span>${siEsc(v.purpose)}</span></div>
+          <div><span>Signed in</span><span>${siTime(inAt)}</span></div>
+          <div><span>Date</span><span>${siDateLong(inAt)}</span></div>
+        </div>
+      </div>
+      <div class="si-live"><span class="si-live-dot"></span><span id="si-clock">${siClockTime(new Date())}</span></div>
+    </div>
+    <button class="si-btn" id="si-out" data-si="sign-out">Sign out</button>
+    <div class="si-sub si-center" style="margin-top:14px;font-size:13px">Leaving? Tap the card or scan the code at the front office again, or use the button above.</div>`);
+  si.clockTimer = setInterval(() => {
+    const c = document.getElementById('si-clock');
+    if (c) c.textContent = siClockTime(new Date());
+  }, 1000);
+}
+
+async function siSignOutVisit() {
+  siBusy('si-out', true, 'Signing out…');
+  try {
+    await updateDoc(doc(si.db, 'site_visits', si.visit.id), { status: 'out', signedOutAt: serverTimestamp() });
+    await updateDoc(doc(si.db, 'visitor_profiles', si.user.uid), { currentVisitId: null, updatedAt: serverTimestamp() });
+    si.visit = null;
+    if (si.profile) si.profile.currentVisitId = null;
+    siRender(`
+      <div class="si-big-tick">✓</div>
+      <div class="si-center">
+        <div class="si-h1">Signed out at ${siTime(new Date())}</div>
+        <div class="si-sub">Thanks for visiting Highbury${si.profile && si.profile.firstName ? ', ' + siEsc(si.profile.firstName) : ''}. Have a great day.</div>
+      </div>`);
+  } catch (e) {
+    console.error('Sign out failed', e);
+    siBusy('si-out', false);
+    alert(siFriendlyError(e));
+  }
+}
+
+// "Not Dave? Start again" — gives this phone a fresh ID and starts the first-visit form.
+async function siNotMe() {
+  if (!confirm('Start again as a new visitor on this phone?')) return;
+  try {
+    await siFbSignOut(si.auth);
+    si.user = (await signInAnonymously(si.auth)).user;
+    si.profile = null; si.visit = null; si.draft = {};
+    siRenderType();
+  } catch (e) { siRenderError(siFriendlyError(e)); }
+}
+
+function siRenderError(msg) {
+  siRender(`
+    <div class="si-big-tick" style="background:#fdecea;color:#b42318">!</div>
+    <div class="si-center">
+      <div class="si-h1">We couldn't sign you in</div>
+      <div class="si-sub">${siEsc(msg)}</div>
+    </div>
+    <button class="si-btn" data-si="retry">Try again</button>`);
+}
+
+// ── One click handler for every button on the sign-in screen ────────
+function siOnClick(e) {
+  const b = e.target.closest('[data-si]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.si;
+  if (a === 'pick-type') {
+    const type = b.dataset.type;
+    if (type === 'staff') return siRenderStaffSoon();
+    si.draft.type = type;
+    return siRenderDetails();
+  }
+  if (a === 'back-type')        return siRenderType();
+  if (a === 'details-next')     return siDetailsNext();
+  if (a === 'back-details')     { const g = document.getElementById('si-agree'); si.draft.conditionsAgreed = !!(g && g.checked); return siRenderDetails(); }
+  if (a === 'conditions-next')  return siConditionsNext();
+  if (a === 'back-conditions')  return siRenderConditions();
+  if (a === 'sig-clear')        return siClearPad();
+  if (a === 'submit-first')     return siSubmitFirst();
+  if (a === 'submit-return')    return siSubmitReturn();
+  if (a === 'sign-out')         return siSignOutVisit();
+  if (a === 'not-me')           return siNotMe();
+  if (a === 'retry')            { siRender('<div class="si-spinner"></div>'); return siStart(); }
+}
+
+if (SI_PARAM) {
+  document.getElementById('signin-screen').addEventListener('click', siOnClick);
+  siStart();
+}
+</script>
 </body>
 </html>

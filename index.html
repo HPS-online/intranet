@@ -14,6 +14,12 @@
   <script>
     // 📲 Visitor sign-in link (?signin=front-office): show the sign-in screen instead of the staff login.
     if (new URLSearchParams(window.location.search).get('signin')) document.documentElement.classList.add('signin-mode');
+    // 📟 iPad kiosk (?signin=…&mode=kiosk): opens full screen when added to the iPad's home screen
+    if (new URLSearchParams(window.location.search).get('mode') === 'kiosk') {
+      [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'],
+       ['apple-mobile-web-app-status-bar-style', 'black-translucent'], ['apple-mobile-web-app-title', 'HPS Sign in']]
+        .forEach(function (m) { var el = document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el); });
+    }
   </script>
   <title>Highbury Primary — Staff Intranet</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
@@ -2005,6 +2011,31 @@
     .si-spinner { width: 40px; height: 40px; border: 4px solid var(--gray2); border-top-color: var(--gold); border-radius: 50%; margin: 60px auto 16px; animation: siSpin .8s linear infinite; }
     @keyframes siSpin { to { transform: rotate(360deg); } }
     .si-foot { text-align: center; font-size: 11.5px; color: var(--gray3); padding: 0 18px 30px; }
+
+    /* 📟 iPad kiosk mode — bigger targets, no text selection, no zoom bounce */
+    html.si-kiosk #signin-screen { -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+    html.si-kiosk .si-main { max-width: 680px; padding-top: 30px; }
+    html.si-kiosk .si-top { padding: calc(18px + env(safe-area-inset-top)) 28px 18px; }
+    html.si-kiosk .si-brand { cursor: default; }
+    html.si-kiosk .si-h1 { font-size: 28px; }
+    html.si-kiosk .si-sub { font-size: 16px; }
+    html.si-kiosk .si-btn { font-size: 19px; padding: 18px; }
+    html.si-kiosk .si-input { font-size: 18px; padding: 14px 16px; }
+    html.si-kiosk input, html.si-kiosk textarea { -webkit-user-select: text; user-select: text; }
+    .si-kiosk-clock { font-size: 64px; font-weight: 800; color: var(--navy); letter-spacing: -1px; line-height: 1; }
+    .si-kiosk-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+    .si-kiosk-big { min-height: 150px; font-size: 26px !important; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .si-kiosk-big span { font-size: 34px; }
+    .si-keypad-display { font-family: 'DM Mono', monospace; font-size: 38px; font-weight: 500; text-align: center; color: var(--navy); background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 16px; margin-bottom: 16px; letter-spacing: 2px; min-height: 76px; }
+    .si-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 420px; margin: 0 auto; }
+    .si-keypad button { font: inherit; font-size: 30px; font-weight: 700; color: var(--navy); background: #fff; border: none; border-radius: 16px; box-shadow: var(--shadow); padding: 18px 0; cursor: pointer; }
+    .si-keypad button:active { background: var(--gold-light); }
+    .si-keypad .si-kp-fn { background: var(--gray1); }
+    .si-keypad .si-kp-ok { background: var(--gold); }
+    .si-staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; max-height: 52vh; overflow-y: auto; margin-bottom: 10px; }
+    .si-staff-name { font: inherit; font-size: 16px; font-weight: 700; color: var(--navy); background: #fff; border: 2px solid transparent; border-radius: 12px; box-shadow: var(--shadow); padding: 14px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+    .si-staff-name.on { border-color: #059669; background: #ecfdf5; }
+    .si-staff-name span { font-size: 12px; font-weight: 700; color: #059669; }
   </style>
 </head>
 <body>
@@ -2560,6 +2591,7 @@
       <div class="si-loc" id="si-loc">Sign in</div>
     </div>
   </div>
+  <div id="si-offline" style="display:none;background:#b42318;color:#fff;text-align:center;font-size:14px;font-weight:700;padding:10px">No internet connection — reconnecting… Please sign in at the front office for now.</div>
   <div class="si-main" id="si-main"><div class="si-spinner"></div></div>
   <div class="si-foot">Highbury Primary School · Visitor sign-in</div>
 </div>
@@ -5201,6 +5233,23 @@
         </div>
         <div id="vst-list"><div class="spinner"></div></div>
         <div id="vst-msg" style="display:none;font-size:13px;font-weight:600;margin-top:10px"></div>
+      </div>
+
+      <!-- ── 📜 VISITOR WORDING (Stage 3, Dec 2026) — conditions of entry + contractor induction shown on the
+           sign-in page. Saved in kiosk_config/signin_settings { conditions:[…], contractorInduction }. ── -->
+      <div id="admin-visitor-wording" style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:24px;border-left:4px solid var(--navy)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:0.3px">📜 Conditions of entry &amp; contractor induction</div>
+            <div style="font-size:12px;color:var(--subtext);margin-top:3px;line-height:1.5">Everyone agrees to the conditions each time they sign in (and signs once on their first visit). Contractors also tick the induction on their first visit.</div>
+          </div>
+          <button class="btn btn-gold" data-vsw="save" style="flex-shrink:0">💾 Save</button>
+        </div>
+        <label class="form-label">Conditions of entry — one per line</label>
+        <textarea id="vsw-conditions" class="form-input" rows="6"></textarea>
+        <label class="form-label" style="margin-top:14px;display:block">Contractor induction</label>
+        <textarea id="vsw-induction" class="form-input" rows="4"></textarea>
+        <div id="vsw-msg" style="display:none;font-size:13px;font-weight:600;margin-top:10px"></div>
       </div>
 
       <!-- ── 🪪 VISITORS ACCESS (Stage 2, Dec 2026) — who can see the On site now board and History.
@@ -8098,7 +8147,7 @@ const firebaseConfig = {
               ${vsPill(v.type)}
             </div>
             ${v.host ? `<div class="vs-meta"><span>Seeing</span> ${escHtml(v.host)}</div>` : ''}
-            <div class="vs-meta"><span>Reason</span> ${escHtml(v.purpose || '—')}</div>
+            ${v.type === 'staff' ? '' : `<div class="vs-meta"><span>Reason</span> ${escHtml(v.purpose || '—')}</div>`}
             <div class="vs-card-foot">
               <span>In <strong>${vsTime(inAt)}</strong>${inAt ? ` · ${vsDuration(now - inAt.getTime())}` : ''}</span>
               <button class="btn btn-sm btn-outline" data-vs="signout" data-id="${escHtml(v.id)}" data-name="${escHtml(v.firstName + ' ' + v.lastName)}">Sign out</button>
@@ -8443,12 +8492,49 @@ const firebaseConfig = {
         })),
         updatedAt: serverTimestamp(),
         updatedBy: currentStaffName || ''
-      });
+      }, { merge: true });   // merge: keeps the conditions/induction wording saved in the same doc
       await vstLoadTypes();
       vstRender();
       vstMsg('✅ Saved! The sign-in page shows the new options straight away.', true);
     } catch (e) { vstMsg('❌ Error: ' + e.message, false); }
   }
+
+
+  // ── Admin → 🪪 Visitors → 📜 Conditions of entry & contractor induction ──
+  // Saved in kiosk_config/signin_settings (merged, alongside the types). Defaults below match
+  // SI_CONDITIONS / SI_CONTRACTOR_INDUCTION in the visitor sign-in script.
+  const VSW_DEFAULT_CONDITIONS = [
+    'No smoking or vaping anywhere on school grounds or within 10 metres of the boundary.',
+    'In an emergency, follow staff directions and go to the emergency assembly area or safe invacuation location.',
+    'Report any incidents or hazards (including near misses) to your host.',
+    'Sign out before leaving the site.',
+    'I am not permitted to take images or videos of children, and I need to seek approval before taking any images at the site.'
+  ];
+  const VSW_DEFAULT_INDUCTION = 'I have completed the Highbury Primary School contractor induction. I will report to the front office on arrival, ' +
+    'follow the school\'s work health and safety requirements, and check with the front office or my host before starting work.';
+
+  async function vswAdminLoad() {
+    let d = {};
+    try { const snap = await getDoc(doc(db, 'kiosk_config', 'signin_settings')); if (snap.exists()) d = snap.data(); } catch (e) { /* defaults */ }
+    const conds = Array.isArray(d.conditions) && d.conditions.length ? d.conditions : VSW_DEFAULT_CONDITIONS;
+    document.getElementById('vsw-conditions').value = conds.join('\n');
+    document.getElementById('vsw-induction').value = (d.contractorInduction || VSW_DEFAULT_INDUCTION);
+  }
+
+  async function vswSave() {
+    const msg = document.getElementById('vsw-msg');
+    const show = (t, ok) => { msg.textContent = t; msg.style.color = ok ? 'var(--green)' : 'var(--red)'; msg.style.display = 'block'; if (ok) setTimeout(() => msg.style.display = 'none', 4000); };
+    const conditions = document.getElementById('vsw-conditions').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 15).map(s => s.slice(0, 300));
+    const contractorInduction = document.getElementById('vsw-induction').value.trim().slice(0, 2000);
+    if (!conditions.length) return show('❌ Add at least one condition of entry.', false);
+    if (!contractorInduction) return show('❌ The contractor induction can\'t be empty.', false);
+    try {
+      await setDoc(doc(db, 'kiosk_config', 'signin_settings'),
+        { conditions, contractorInduction, updatedAt: serverTimestamp(), updatedBy: currentStaffName || '' }, { merge: true });
+      show('✅ Saved! The sign-in page uses the new wording straight away.', true);
+    } catch (e) { show('❌ Error: ' + e.message, false); }
+  }
+  document.getElementById('admin-visitor-wording').addEventListener('click', e => { if (e.target.closest('[data-vsw="save"]')) vswSave(); });
 
   document.getElementById('admin-visitor-types').addEventListener('click', e => {
     const b = e.target.closest('[data-vst]');
@@ -8796,7 +8882,7 @@ const firebaseConfig = {
       ) b.classList.add('active');
     });
     if (view === 'tickets')  { renderDashboard(); renderAllTickets(allTickets); setupReportDropdowns(); applyFilters(); }
-    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); visitorsAdminLoad(); vstAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
+    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); visitorsAdminLoad(); vstAdminLoad(); vswAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
     if (view === 'naplan' && !_npInited) { _npInited = true; npInitDashboard(); }
     if (view === 'meetings') meetingsInit();
     if (view === 'leadershipMeetings') lmInit();
@@ -10389,6 +10475,14 @@ const firebaseConfig = {
           summary: 'We\'re testing a new way for visitors, contractors, TRTs and placement students to sign in and out at the front office using their own phone.',
           benefit: 'A quicker, tidier sign-in for visitors, and a clear record of who is on site.',
           details: 'Visitors scan a code (and later tap a card) at the front office. The first time, they enter their details, agree to the conditions of entry and sign once. After that, signing in takes a few seconds and they get a digital badge on their phone. It is being tested over the holidays and is planned to replace the current iPad sign-in app in Term 1 2027. Nothing changes for staff yet.' },
+        { icon: '🏫', title: 'Staff sign-in (optional)',
+          summary: 'Staff can now sign in and out on site with the same QR code as visitors, or at the front counter iPad.',
+          benefit: 'Helps us know who is on site in an emergency.',
+          details: 'It is optional, records times only, and is not a timesheet. On your phone, tap Staff and log in with your HPS Online email and password once. After that it is one tap to sign in or out. On the front counter iPad, tap Staff sign in / out and then your name.' },
+        { icon: '📟', title: 'Front counter iPad sign-in',
+          summary: 'The front counter iPad is getting a new sign-in screen in HPS Online style, replacing the current sign-in app.',
+          benefit: 'One system for phones and the iPad, and the front office can see everyone on the Visitors board.',
+          details: 'Returning visitors type their mobile number to sign in or out. First-time visitors fill in a short form. Nothing is kept on the iPad itself, and the screen goes back to the start after a minute without a touch.' },
         { icon: '🧭', title: 'Tidier top menu',
           summary: 'Leave Request has moved off the top menu. Open it from the Planned Leave tile on the Home page.',
           benefit: 'A shorter menu that fits on more screens.',
@@ -10738,7 +10832,7 @@ const firebaseConfig = {
     nit:           ['admin-nit'],
     notifications: ['admin-routing', 'admin-leave'],
     keydates:      ['admin-keydates'],
-    visitors:      ['admin-visitor-types', 'admin-visitors']
+    visitors:      ['admin-visitor-types', 'admin-visitor-wording', 'admin-visitors']
   };
   let _adminTab = 'staff';
 
@@ -15516,7 +15610,7 @@ const firebaseConfig = {
 
 <script type="module">
 // ══════════════════════════════════════════════════════════════════════
-// 📲 VISITOR SIGN-IN (NFC / QR) — Stage 1
+// 📲 VISITOR SIGN-IN (NFC / QR) — Stage 1 + staff sign-in + iPad kiosk mode (13 Dec 2026)
 // ──────────────────────────────────────────────────────────────────────
 // Opens when the link has ?signin=<location>, e.g.
 //     https://hps-online.github.io/intranet/?signin=front-office
@@ -15541,20 +15635,30 @@ const firebaseConfig = {
 //  • kiosk_config/signin_hosts — staff NAMES only (no emails) for the "Who are you seeing?"
 //                              list. Refreshed automatically when an admin signs in to HPS Online.
 //
-// SETTINGS (edit here for now — they move to the Admin tab in Stage 3)
-//  SI_TYPES, SI_PURPOSES, SI_CONDITIONS, SI_CONTRACTOR_INDUCTION, SI_LOCATIONS below.
+//  • visitor_lookup/{mobile} — first name, company, type, last reason/host and open visit, so the
+//                              iPad kiosk can find returning visitors by mobile number.
+//
+// SETTINGS — admins edit the types, reasons, conditions of entry and contractor induction in
+//  Admin → 🪪 Visitors (saved in kiosk_config/signin_settings). The values below are the defaults.
+//
+// MODES
+//  • Phone (default):  ?signin=front-office            — the visitor's own phone, remembered.
+//  • iPad kiosk:       ?signin=front-office&mode=kiosk — the shared front-counter iPad (see the
+//                      "iPAD KIOSK MODE" section further down).
+//  • Staff sign-in is on the Staff button in both modes (see "STAFF SIGN-IN").
 //
 // NEEDS: Firebase console → Authentication → Sign-in method → Anonymous → Enabled.
 // Buttons use data-si="…" attributes (handled by one click listener at the bottom),
 // so no onclick proxy stubs are needed.
 // ══════════════════════════════════════════════════════════════════════
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged, signOut as siFbSignOut }
+import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, signOut as siFbSignOut, signInWithEmailAndPassword }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp }
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, serverTimestamp, query, where, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SI_PARAM = new URLSearchParams(window.location.search).get('signin');
+const SI_KIOSK = new URLSearchParams(window.location.search).get('mode') === 'kiosk';
 
 // Same project as the main HPS Online config (see FIREBASE CONFIG in the main script).
 const SI_FIREBASE_CONFIG = {
@@ -15594,8 +15698,9 @@ const SI_CONDITIONS = [
   'I am not permitted to take images or videos of children, and I need to seek approval before taking any images at the site.'
 ];
 
-// ⚠️ PLACEHOLDER — replace with the wording from the paper contractor induction sheet.
-const SI_CONTRACTOR_INDUCTION =
+// ⚠️ PLACEHOLDER — replace with the wording from the paper contractor induction sheet
+// (Admin → 🪪 Visitors → Conditions of entry & contractor induction).
+let SI_CONTRACTOR_INDUCTION =
   'I have completed the Highbury Primary School contractor induction. I will report to the front office on arrival, ' +
   'follow the school\'s work health and safety requirements, and check with the front office or my host before starting work.';
 
@@ -15604,7 +15709,7 @@ const SI_CONTRACTOR_INDUCTION =
 // Those edits are saved in kiosk_config/signin_settings and loaded by siLoadSettings() below.
 // The lists above are only the starting defaults. Built-in types keep their special steps:
 // contractor = induction tick + company required; placement = university, supervisor, dates;
-// staff = staff sign-in (coming later). Added types behave like Visitor.
+// staff = staff sign-in. Added types behave like Visitor.
 
 // Friendly names for each sign-in point (the ?signin= value in the link)
 const SI_LOCATIONS = { 'front-office': 'Front office' };
@@ -15617,8 +15722,18 @@ const si = {
   draft: {},       // what they've typed so far on the first-visit form
   hosts: null,     // staff names for the host list
   sigInk: 0,       // how much has been drawn on the signature pad
-  clockTimer: null
+  clockTimer: null,
+  // Staff sign-in
+  staffUser: null, staffName: null, staffVisit: null,
+  // iPad kiosk
+  kioskUid: null,     // profile id of the visitor being signed in on the kiosk
+  kioskMobile: null,  // mobile number typed on the kiosk
+  kioskLookup: null, kioskStaffOpen: [], keypadMode: null, keypadValue: '',
+  returnTimer: null, lastTouch: 0, loadedYmd: '', kioskLive: false
 };
+
+// Which profile id this sign-in is for: the phone's own ID, or (kiosk) the visitor being signed in.
+function siUid() { return SI_KIOSK ? si.kioskUid : si.user.uid; }
 
 // ── Small helpers ────────────────────────────────────────────────────
 function siEsc(s) {
@@ -15632,8 +15747,17 @@ function siType(id) {
 async function siLoadSettings() {
   try {
     const snap = await getDoc(doc(si.db, 'kiosk_config', 'signin_settings'));
-    if (!snap.exists() || !Array.isArray(snap.data().types) || !snap.data().types.length) return;
-    const saved = snap.data().types.filter(t => t && t.id && t.label);
+    if (!snap.exists()) return;
+    const data = snap.data();
+    // Conditions of entry + contractor induction wording (Admin → 🪪 Visitors)
+    if (Array.isArray(data.conditions) && data.conditions.filter(Boolean).length) {
+      SI_CONDITIONS.splice(0, SI_CONDITIONS.length, ...data.conditions.filter(Boolean));
+    }
+    if (typeof data.contractorInduction === 'string' && data.contractorInduction.trim()) {
+      SI_CONTRACTOR_INDUCTION = data.contractorInduction.trim();
+    }
+    if (!Array.isArray(data.types) || !data.types.length) return;
+    const saved = data.types.filter(t => t && t.id && t.label);
     // Built-in types always exist (an admin can hide them, not delete them)
     SI_TYPES.forEach(def => { if (!saved.some(t => t.id === def.id)) saved.push({ ...def, hidden: false }); });
     SI_TYPES.splice(0, SI_TYPES.length, ...saved.map(t => ({
@@ -15713,6 +15837,7 @@ function siFriendlyError(e) {
 async function siStart() {
   document.title = 'Sign in — Highbury Primary School';
   document.getElementById('si-loc').textContent = '📍 ' + siLocationName();
+  if (SI_KIOSK) return siKioskStart();
   try {
     if (!si.auth) {
       const app = initializeApp(SI_FIREBASE_CONFIG, 'visitor-signin');
@@ -15770,8 +15895,8 @@ async function siLoadHosts() {
 function siRenderType() {
   siRender(`
     ${siSteps(1, 4)}
-    <div class="si-h1">Welcome to Highbury</div>
-    <div class="si-sub">Looks like it's your first time signing in on this phone. It takes about a minute, and next time it's just a few seconds.</div>
+    <div class="si-h1">${SI_KIOSK ? 'First visit' : 'Welcome to Highbury'}</div>
+    <div class="si-sub">${SI_KIOSK ? 'Welcome! Choose what best describes you. It takes about a minute.' : 'Looks like it\'s your first time signing in on this phone. It takes about a minute, and next time it\'s just a few seconds.'}</div>
     <div class="si-types">
       ${SI_TYPES.filter(t => !t.hidden).map(t => `
         <button class="si-type" data-si="pick-type" data-type="${t.id}">
@@ -15779,7 +15904,8 @@ function siRenderType() {
           <span><span class="si-type-name">${siEsc(t.label)}</span><span class="si-type-desc" style="display:block">${siEsc(t.desc)}</span></span>
           <span class="si-type-arrow">›</span>
         </button>`).join('')}
-    </div>`);
+    </div>
+    ${SI_KIOSK ? '<button class="si-btn si-btn-ghost" data-si="k-home" style="margin-top:10px">‹ Start again</button>' : ''}`);
 }
 
 function siRenderStaffSoon() {
@@ -15890,7 +16016,7 @@ function siRenderConditions() {
       <strong>Your privacy.</strong> Highbury Primary School keeps a record of everyone on site to help keep children and adults safe, and so we know who is here in an emergency.
       We collect your name, mobile, email (if given), organisation, signature, and the date, time and reason for each visit.
       Records are kept for 7 years and can only be seen by school staff who manage visitor records.
-      This phone is remembered (no password) so signing in next time takes a few seconds. No photos are taken.
+      ${SI_KIOSK ? 'Nothing is kept on this iPad. Next time, sign in with your mobile number.' : 'This phone is remembered (no password) so signing in next time takes a few seconds.'} No photos are taken.
     </div>
     <div class="si-btn-row" style="margin-top:16px">
       <button class="si-btn si-btn-ghost" data-si="back-details">‹ Back</button>
@@ -16001,7 +16127,8 @@ async function siRenderVisitForm(isFirst) {
     <button class="si-btn si-btn-gold" id="si-go" data-si="${isFirst ? 'submit-first' : 'submit-return'}">Sign in</button>
     ${isFirst
       ? `<button class="si-btn si-btn-ghost" data-si="back-conditions">‹ Back</button>`
-      : `<button class="si-btn si-btn-ghost" data-si="not-me">Not ${siEsc(p.firstName)}? Start again</button>`}`);
+      : `<button class="si-btn si-btn-ghost" data-si="${SI_KIOSK ? 'k-home' : 'not-me'}">Not ${siEsc(p.firstName)}? Start again</button>`}
+    ${isFirst || SI_KIOSK ? '' : `<button class="si-btn si-btn-ghost" data-si="staff-start" style="font-size:13px">Highbury staff? Staff sign-in</button>`}`);
 
   const sel = document.getElementById('si-purpose');
   sel.addEventListener('change', () => {
@@ -16023,7 +16150,7 @@ function siReadVisitForm(typeId) {
 
 function siVisitRecord(profile, v) {
   return {
-    uid: si.user.uid,
+    uid: siUid(),
     type: profile.type,
     firstName: profile.firstName,
     lastName: profile.lastName,
@@ -16031,7 +16158,7 @@ function siVisitRecord(profile, v) {
     purpose: v.purpose,
     host: v.host,
     location: String(SI_PARAM || '').slice(0, 40),
-    method: 'link',            // 'link' = QR/plain link. Stage 4 adds 'nfc' once the secure tap check is in.
+    method: SI_KIOSK ? 'kiosk' : 'link', // 'link' = QR/plain link; 'kiosk' = front-counter iPad. Stage 4 adds 'nfc'.
     status: 'in',
     signedInAt: serverTimestamp(),
     signedOutAt: null,
@@ -16042,6 +16169,10 @@ function siVisitRecord(profile, v) {
 // Saves the visit, links it to the profile, then shows the badge.
 async function siCreateVisit(profile, v) {
   const ref = await addDoc(collection(si.db, 'site_visits'), siVisitRecord(profile, v));
+  await siSaveLookup(profile.mobile || si.kioskMobile, { ...profile, uid: siUid(), lastPurpose: v.purpose, lastHost: v.host, currentVisitId: ref.id });
+  if (SI_KIOSK) {
+    return siKioskDone(`Signed in, ${profile.firstName} ✓`, 'Please remember to sign out at this iPad (or with your phone) before you leave.');
+  }
   await updateDoc(doc(si.db, 'visitor_profiles', si.user.uid), {
     currentVisitId: ref.id,
     lastPurpose: v.purpose,
@@ -16062,6 +16193,10 @@ async function siSubmitFirst() {
   if (!v) return;
   siBusy('si-go', true, 'Signing in…');
   try {
+    if (SI_KIOSK) {   // a new profile id for this visitor (kiosk profiles start with "k_")
+      si.kioskUid = 'k_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      si.kioskMobile = siNormMobile(d.mobile);
+    }
     const profile = {
       type: d.type,
       firstName: d.firstName.slice(0, 60),
@@ -16083,7 +16218,7 @@ async function siSubmitFirst() {
       };
     }
     if (d.type === 'contractor') profile.contractorInductionAgreedAt = serverTimestamp();
-    await setDoc(doc(si.db, 'visitor_profiles', si.user.uid), profile);
+    await setDoc(doc(si.db, 'visitor_profiles', siUid()), profile);
     await siCreateVisit(profile, v);
     si.draft = {};
   } catch (e) {
@@ -16145,6 +16280,7 @@ async function siSignOutVisit() {
   try {
     await updateDoc(doc(si.db, 'site_visits', si.visit.id), { status: 'out', signedOutAt: serverTimestamp() });
     await updateDoc(doc(si.db, 'visitor_profiles', si.user.uid), { currentVisitId: null, updatedAt: serverTimestamp() });
+    if (si.profile && si.profile.mobile) await siSaveLookup(si.profile.mobile, { ...si.profile, uid: si.user.uid, currentVisitId: null });
     si.visit = null;
     if (si.profile) si.profile.currentVisitId = null;
     siRender(`
@@ -16181,6 +16317,467 @@ function siRenderError(msg) {
     <button class="si-btn" data-si="retry">Try again</button>`);
 }
 
+
+// ══════════════════════════════════════════════════════════════════════
+// 🏫 STAFF SIGN-IN (optional for staff — times only, no form)
+// ──────────────────────────────────────────────────────────────────────
+// On a phone: uses the staff member's normal HPS Online login (the main Firebase app, so if
+// they're already logged in to HPS Online on that phone it's one tap). If not, they log in here
+// once with their HPS Online email + password and stay logged in.
+// On the iPad kiosk: staff tap their name from the staff list (no login).
+// Saved as site_visits with type 'staff' and staffName (+ email when signed in by phone).
+// Staff appear on the On site now board and are auto signed out at 6pm like everyone else.
+// ══════════════════════════════════════════════════════════════════════
+function siStaffAuth() { return getAuth(getApp()); } // the main HPS Online login on this device
+
+function siSplitName(name) {
+  const parts = String(name || '').trim().split(/\s+/);
+  return { firstName: parts[0] || 'Staff', lastName: parts.slice(1).join(' ') || '-' };
+}
+
+// Today's open staff visits (any staff member can see which staff are signed in)
+async function siOpenStaffVisits() {
+  const snap = await getDocs(query(collection(si.db, 'site_visits'), where('type', '==', 'staff'), where('status', '==', 'in')));
+  const today = siYmd(new Date());
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => v.ymd === today);
+}
+
+async function siStaffStart() {
+  siRender('<div class="si-spinner"></div>');
+  try {
+    const auth = siStaffAuth();
+    const user = await new Promise(resolve => { const stop = onAuthStateChanged(auth, u => { stop(); resolve(u); }); });
+    if (!user || !user.email) return siRenderStaffLogin();
+    const snap = await getDoc(doc(si.db, 'allowed_users', user.email.toLowerCase()));
+    if (!snap.exists()) return siRenderStaffLogin('That account isn\'t on the HPS Online staff list.');
+    si.staffUser = user;
+    si.staffName = snap.data().name || user.email;
+    await siRenderStaffHome();
+  } catch (e) {
+    console.error('Staff sign-in failed', e);
+    siRenderError(siFriendlyError(e));
+  }
+}
+
+function siRenderStaffLogin(err) {
+  siRender(`
+    ${siChip('staff')}
+    <div class="si-h1">Staff sign-in</div>
+    <div class="si-sub">Log in with your HPS Online email and password. You only need to do this once on this phone.</div>
+    <div class="si-err ${err ? 'show' : ''}" id="si-err">${siEsc(err || '')}</div>
+    <div class="si-card">
+      <label class="si-label" for="si-st-email">Email</label>
+      <input class="si-input" id="si-st-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="name@schools.sa.edu.au">
+      <label class="si-label" for="si-st-pw">Password</label>
+      <input class="si-input" id="si-st-pw" type="password" autocomplete="current-password">
+    </div>
+    <button class="si-btn" id="si-go" data-si="staff-login">Log in</button>
+    <button class="si-btn si-btn-ghost" data-si="back-type">‹ Back</button>`);
+}
+
+async function siStaffLogin() {
+  const email = siVal('si-st-email').toLowerCase();
+  const pw = document.getElementById('si-st-pw').value;
+  if (!email || !pw) return siShowErr('Please enter your email and password.');
+  siBusy('si-go', true, 'Logging in…');
+  try {
+    const cred = await signInWithEmailAndPassword(siStaffAuth(), email, pw);
+    // A brand-new account with a temporary password must choose its own password in HPS Online first
+    try {
+      const inv = await getDoc(doc(si.db, 'pending_invites', email));
+      if (inv.exists()) {
+        await siFbSignOut(siStaffAuth());
+        siBusy('si-go', false);
+        return siShowErr('Please log in to HPS Online first to choose your own password, then come back.');
+      }
+    } catch (e) { /* not readable = no invite */ }
+    void cred;
+    await siStaffStart();
+  } catch (e) {
+    siBusy('si-go', false);
+    const c = e.code || '';
+    siShowErr(c.includes('invalid') || c.includes('wrong-password') || c.includes('user-not-found')
+      ? 'That email or password isn\'t right.' : siFriendlyError(e));
+  }
+}
+
+async function siRenderStaffHome() {
+  const open = (await siOpenStaffVisits()).find(v => v.email === si.staffUser.email.toLowerCase() || v.staffName === si.staffName);
+  si.staffVisit = open || null;
+  const first = siSplitName(si.staffName).firstName;
+  const inAt = open && open.signedInAt && open.signedInAt.toDate ? open.signedInAt.toDate() : null;
+  siRender(`
+    <div class="si-big-tick" style="background:var(--navy);color:#fff">🏫</div>
+    <div class="si-center">
+      <div class="si-h1">Hi ${siEsc(first)}</div>
+      <div class="si-sub">${open ? `You signed in at <strong>${inAt ? siTime(inAt) : '—'}</strong> today.` : 'Staff sign-in is optional. It helps us know who is on site in an emergency.'}</div>
+    </div>
+    ${open
+      ? `<button class="si-btn" id="si-go" data-si="staff-out">Sign out</button>`
+      : `<button class="si-btn si-btn-gold" id="si-go" data-si="staff-in">Sign in</button>`}
+    <button class="si-btn si-btn-ghost" data-si="back-type">‹ Back</button>`);
+}
+
+function siStaffVisitRecord(name, extra) {
+  const n = siSplitName(name);
+  return {
+    uid: (SI_KIOSK ? si.auth.currentUser.uid : si.staffUser.uid),
+    type: 'staff',
+    firstName: n.firstName.slice(0, 60),
+    lastName: n.lastName.slice(0, 60),
+    staffName: String(name).slice(0, 80),
+    organisation: 'Highbury Primary School',
+    purpose: '',
+    host: '',
+    location: String(SI_PARAM || '').slice(0, 40),
+    method: SI_KIOSK ? 'kiosk' : 'link',
+    status: 'in',
+    signedInAt: serverTimestamp(),
+    signedOutAt: null,
+    ymd: siYmd(new Date()),
+    ...extra
+  };
+}
+
+async function siStaffSignIn() {
+  siBusy('si-go', true, 'Signing in…');
+  try {
+    await addDoc(collection(si.db, 'site_visits'), siStaffVisitRecord(si.staffName, { email: si.staffUser.email.toLowerCase() }));
+    siRenderStaffDone(`Signed in at ${siTime(new Date())}`, 'Have a great day.');
+  } catch (e) { siBusy('si-go', false); alert(siFriendlyError(e)); }
+}
+
+async function siStaffSignOut() {
+  if (!si.staffVisit) return;
+  siBusy('si-go', true, 'Signing out…');
+  try {
+    await updateDoc(doc(si.db, 'site_visits', si.staffVisit.id), { status: 'out', signedOutAt: serverTimestamp() });
+    siRenderStaffDone(`Signed out at ${siTime(new Date())}`, 'See you next time.');
+  } catch (e) { siBusy('si-go', false); alert(siFriendlyError(e)); }
+}
+
+function siRenderStaffDone(title, sub) {
+  siRender(`
+    <div class="si-big-tick">✓</div>
+    <div class="si-center"><div class="si-h1">${siEsc(title)}</div><div class="si-sub">${siEsc(sub)}</div></div>
+    <button class="si-btn si-btn-ghost" data-si="${SI_KIOSK ? 'k-home' : 'back-type'}">Done</button>`);
+  if (SI_KIOSK) siKioskReturnSoon();
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 📟 iPAD KIOSK MODE — for the shared iPad on the front counter
+// ──────────────────────────────────────────────────────────────────────
+// Link: https://hps-online.github.io/intranet/?signin=front-office&mode=kiosk
+//  • One-off set-up: a staff member logs the iPad in with their HPS Online email + password.
+//    That login is kept ONLY for the kiosk (its own Firebase connection, "signin-kiosk"), so the
+//    iPad is NOT logged in to HPS Online itself. Tap the school name 5 times to turn kiosk mode off.
+//  • Nothing about visitors is remembered on the iPad. Returning visitors type their mobile number;
+//    the kiosk looks it up in visitor_lookup/{mobile} (first name, company, last reason/host only).
+//  • First-time visitors fill in the same form as on a phone (profile id starts with "k_").
+//  • Sign out: type your mobile number. Staff: tap your name.
+//  • Goes back to the start screen after 60 seconds without a touch, and clears what was typed.
+//  • Stays live through sleep: when the iPad wakes, the page refreshes its state; it keeps the
+//    screen awake where Safari allows (Wake Lock); reloads itself overnight to pick up updates;
+//    shows a banner if the internet drops. Best set-up: Add to Home Screen, Auto-Lock "Never"
+//    (or on charge), and Guided Access to lock the iPad to this page.
+// ══════════════════════════════════════════════════════════════════════
+const SI_IDLE_MS = 60000;
+let siKioskApp = null;
+
+function siKioskShell(on) { document.documentElement.classList.toggle('si-kiosk', !!on); }
+
+async function siKioskStart() {
+  siKioskShell(true);
+  document.title = 'Sign in — Highbury Primary School';
+  if (!si.auth) {
+    siKioskApp = initializeApp(SI_FIREBASE_CONFIG, 'signin-kiosk');
+    si.auth = getAuth(siKioskApp);
+    si.db = getFirestore(siKioskApp);
+  }
+  try {
+    const user = await new Promise(resolve => { const stop = onAuthStateChanged(si.auth, u => { stop(); resolve(u); }); });
+    if (!user || !user.email) return siRenderKioskSetup();
+    si.user = user;
+    await siLoadSettings();
+    siLoadHosts();
+    siKioskHome();
+    siKioskLifecycle();
+  } catch (e) {
+    console.error('Kiosk start failed', e);
+    siRenderError(siFriendlyError(e));
+  }
+}
+
+function siRenderKioskSetup(err) {
+  siRender(`
+    <div class="si-h1">Set up this iPad</div>
+    <div class="si-sub">A staff member logs in once with their HPS Online email and password. This only turns on the sign-in kiosk — the iPad won't be logged in to HPS Online. A front office account works best.</div>
+    <div class="si-err ${err ? 'show' : ''}" id="si-err">${siEsc(err || '')}</div>
+    <div class="si-card">
+      <label class="si-label" for="si-st-email">Staff email</label>
+      <input class="si-input" id="si-st-email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="name@schools.sa.edu.au">
+      <label class="si-label" for="si-st-pw">Password</label>
+      <input class="si-input" id="si-st-pw" type="password" autocomplete="current-password">
+    </div>
+    <button class="si-btn" id="si-go" data-si="kiosk-setup">Turn on kiosk</button>`);
+}
+
+async function siKioskSetup() {
+  const email = siVal('si-st-email').toLowerCase();
+  const pw = document.getElementById('si-st-pw').value;
+  if (!email || !pw) return siShowErr('Please enter a staff email and password.');
+  siBusy('si-go', true, 'Turning on…');
+  try {
+    await signInWithEmailAndPassword(si.auth, email, pw);
+    const snap = await getDoc(doc(si.db, 'allowed_users', email));
+    if (!snap.exists()) { await siFbSignOut(si.auth); siBusy('si-go', false); return siShowErr('That account isn\'t on the HPS Online staff list.'); }
+    await siKioskStart();
+  } catch (e) {
+    siBusy('si-go', false);
+    const c = e.code || '';
+    siShowErr(c.includes('invalid') || c.includes('wrong-password') || c.includes('user-not-found') ? 'That email or password isn\'t right.' : siFriendlyError(e));
+  }
+}
+
+function siKioskReset() {
+  si.profile = null; si.visit = null; si.draft = {}; si.kioskUid = null; si.kioskMobile = null;
+  si.kioskLookup = null; si.staffName = null; si.staffVisit = null;
+  if (si.returnTimer) { clearTimeout(si.returnTimer); si.returnTimer = null; }
+}
+
+function siKioskHome() {
+  siKioskReset();
+  const now = new Date();
+  siRender(`
+    <div class="si-center" style="padding-top:10px">
+      <div class="si-kiosk-clock" id="si-kclock">${siTime(now)}</div>
+      <div class="si-sub" style="margin-bottom:26px">${siEsc(siDateLong(now))}</div>
+      <div class="si-h1" style="font-size:30px">Welcome to Highbury</div>
+      <div class="si-sub">Please sign in when you arrive and sign out when you leave.</div>
+    </div>
+    <div class="si-kiosk-btns">
+      <button class="si-btn si-btn-gold si-kiosk-big" data-si="k-in"><span>➜</span>Sign in</button>
+      <button class="si-btn si-kiosk-big" data-si="k-out"><span>⇠</span>Sign out</button>
+    </div>
+    <button class="si-btn si-btn-ghost" data-si="k-staff" style="margin-top:14px;font-size:16px">🏫 Staff sign in / out</button>
+    <div class="si-sub si-center" style="margin-top:18px;font-size:13px">Have your own phone? Scan the QR code to sign in faster next time.</div>`);
+  si.clockTimer = setInterval(() => { const c = document.getElementById('si-kclock'); if (c) c.textContent = siTime(new Date()); }, 15000);
+}
+
+function siKioskReturnSoon(ms) {
+  if (si.returnTimer) clearTimeout(si.returnTimer);
+  si.returnTimer = setTimeout(siKioskHome, ms || 8000);
+}
+
+function siKioskDone(title, sub) {
+  siRender(`
+    <div class="si-big-tick">✓</div>
+    <div class="si-center"><div class="si-h1">${siEsc(title)}</div><div class="si-sub">${siEsc(sub)}</div></div>
+    <button class="si-btn si-btn-ghost" data-si="k-home">Done</button>`);
+  siKioskReturnSoon();
+}
+
+// ── Mobile number keypad ──
+function siRenderKeypad(mode) {
+  si.keypadMode = mode;   // 'in' | 'out'
+  si.keypadValue = '';
+  siRender(`
+    <div class="si-h1">${mode === 'in' ? 'Have you visited before?' : 'Signing out'}</div>
+    <div class="si-sub">${mode === 'in' ? 'Type your mobile number. First time here? Tap <strong>First visit</strong>.' : 'Type the mobile number you signed in with.'}</div>
+    <div class="si-err" id="si-err"></div>
+    <div class="si-keypad-display" id="si-kp-display">&nbsp;</div>
+    <div class="si-keypad">
+      ${['1','2','3','4','5','6','7','8','9'].map(n => `<button data-si="kp" data-k="${n}">${n}</button>`).join('')}
+      <button data-si="kp" data-k="del" class="si-kp-fn">⌫</button>
+      <button data-si="kp" data-k="0">0</button>
+      <button data-si="kp" data-k="ok" class="si-kp-ok">✓</button>
+    </div>
+    ${mode === 'in' ? `<button class="si-btn" data-si="k-first" style="margin-top:16px">First visit</button>` : ''}
+    <button class="si-btn si-btn-ghost" data-si="k-home">‹ Back</button>`);
+}
+
+function siKeypadPress(k) {
+  if (k === 'del') si.keypadValue = si.keypadValue.slice(0, -1);
+  else if (k === 'ok') return siKeypadSubmit();
+  else if (si.keypadValue.length < 12) si.keypadValue += k;
+  const v = si.keypadValue;
+  const shown = v.replace(/^(\d{4})(\d{0,3})(\d{0,5})$/, (m, a, b, c) => [a, b, c].filter(Boolean).join(' ')) || ' ';
+  document.getElementById('si-kp-display').textContent = shown;
+  const err = document.getElementById('si-err'); if (err) err.classList.remove('show');
+}
+
+async function siKeypadSubmit() {
+  const mobile = siNormMobile(si.keypadValue);
+  if (mobile.length < 8) return siShowErr('Please type your full mobile number.');
+  si.kioskMobile = mobile;
+  siRender('<div class="si-spinner"></div>');
+  let look = null;
+  try {
+    const snap = await getDoc(doc(si.db, 'visitor_lookup', mobile));
+    if (snap.exists()) look = snap.data();
+  } catch (e) { console.warn('Lookup failed', e); }
+  // Is their last visit still open?
+  let openVisitId = null;
+  if (look && look.currentVisitId) {
+    try {
+      const v = await getDoc(doc(si.db, 'site_visits', look.currentVisitId));
+      if (v.exists() && v.data().status === 'in' && v.data().ymd === siYmd(new Date())) openVisitId = v.id;
+    } catch (e) { /* not readable = not open */ }
+  }
+  if (si.keypadMode === 'out') {
+    if (!look || !openVisitId) {
+      return siKioskMessage('We couldn\'t find a sign-in for that number today', 'Check the number, or ask at the front office.', 'k-out');
+    }
+    return siKioskSignOut(look, openVisitId);
+  }
+  // Signing in
+  if (!look) return siKioskMessage('We don\'t know that number yet', 'It might be your first visit, or you signed in with a different number.', 'k-first', 'First visit');
+  if (openVisitId) return siKioskMessage(`You're already signed in, ${look.firstName}`, 'Leaving? Tap Sign out on the start screen.', 'k-home', 'OK');
+  si.kioskLookup = look;
+  si.kioskUid = look.uid;
+  si.profile = { type: look.type, firstName: look.firstName, lastName: look.lastName, organisation: look.organisation || '',
+                 lastPurpose: look.lastPurpose || '', lastHost: look.lastHost || '', mobile };
+  siRenderVisitForm(false);
+}
+
+function siKioskMessage(title, sub, action, label) {
+  siRender(`
+    <div class="si-big-tick" style="background:var(--gray2);color:var(--navy)">?</div>
+    <div class="si-center"><div class="si-h1">${siEsc(title)}</div><div class="si-sub">${siEsc(sub)}</div></div>
+    <button class="si-btn" data-si="${action}">${siEsc(label || 'Try again')}</button>
+    <button class="si-btn si-btn-ghost" data-si="k-home">‹ Start again</button>`);
+}
+
+async function siKioskSignOut(look, visitId) {
+  try {
+    await updateDoc(doc(si.db, 'site_visits', visitId), { status: 'out', signedOutAt: serverTimestamp(), signedOutBy: 'Front office iPad' });
+    await siSaveLookup(si.kioskMobile, { ...look, currentVisitId: null });
+    siKioskDone(`Signed out at ${siTime(new Date())}`, `Thanks for visiting, ${look.firstName}.`);
+  } catch (e) {
+    console.error('Kiosk sign out failed', e);
+    siKioskMessage('That didn\'t work', siFriendlyError(e), 'k-out');
+  }
+}
+
+// ── Staff on the kiosk: tap your name ──
+async function siKioskStaff() {
+  siRender('<div class="si-spinner"></div>');
+  const names = await siLoadHosts();
+  let open = [];
+  try { open = await siOpenStaffVisits(); } catch (e) { console.warn('Open staff visits not loaded', e); }
+  si.kioskStaffOpen = open;
+  siRender(`
+    ${siChip('staff')}
+    <div class="si-h1">Staff sign in / out</div>
+    <div class="si-sub">Tap your name. Green means you're signed in.</div>
+    <input class="si-input" id="si-kstaff-filter" placeholder="Type to find your name" autocomplete="off" style="margin-bottom:12px">
+    <div class="si-staff-list" id="si-kstaff-list">
+      ${names.map(n => {
+        const on = open.some(v => v.staffName === n);
+        return `<button class="si-staff-name ${on ? 'on' : ''}" data-si="k-staff-pick" data-name="${siEsc(n)}">${siEsc(n)}${on ? '<span>Signed in</span>' : ''}</button>`;
+      }).join('') || '<div class="si-sub">No staff list yet — an admin needs to log in to HPS Online once.</div>'}
+    </div>
+    <button class="si-btn si-btn-ghost" data-si="k-home">‹ Back</button>`);
+  const f = document.getElementById('si-kstaff-filter');
+  f.addEventListener('input', () => {
+    const q = f.value.trim().toLowerCase();
+    document.querySelectorAll('#si-kstaff-list .si-staff-name').forEach(b => { b.style.display = !q || b.dataset.name.toLowerCase().includes(q) ? '' : 'none'; });
+  });
+}
+
+async function siKioskStaffPick(name) {
+  const open = (si.kioskStaffOpen || []).find(v => v.staffName === name);
+  try {
+    if (open) {
+      if (!confirm(`Sign out ${name}?`)) return;
+      await updateDoc(doc(si.db, 'site_visits', open.id), { status: 'out', signedOutAt: serverTimestamp(), signedOutBy: 'Front office iPad' });
+      siRenderStaffDone(`Signed out at ${siTime(new Date())}`, `See you next time, ${siSplitName(name).firstName}.`);
+    } else {
+      await addDoc(collection(si.db, 'site_visits'), siStaffVisitRecord(name, {}));
+      siRenderStaffDone(`Signed in at ${siTime(new Date())}`, `Have a great day, ${siSplitName(name).firstName}.`);
+    }
+  } catch (e) { alert(siFriendlyError(e)); }
+}
+
+// Turn kiosk mode off: tap the school name 5 times within 3 seconds.
+let siBrandTaps = [];
+function siBrandTap() {
+  if (!SI_KIOSK) return;
+  const now = Date.now();
+  siBrandTaps = siBrandTaps.filter(t => now - t < 3000).concat(now);
+  if (siBrandTaps.length >= 5) {
+    siBrandTaps = [];
+    const who = si.auth && si.auth.currentUser ? si.auth.currentUser.email : '';
+    if (confirm(`Turn off kiosk mode on this iPad?${who ? '\n(Currently set up by ' + who + ')' : ''}`)) {
+      siFbSignOut(si.auth).then(() => { siKioskReset(); siRenderKioskSetup(); });
+    }
+  }
+}
+
+// ── Staying live: idle reset, sleep/wake, screen wake lock, offline banner, overnight reload ──
+let siWakeLock = null;
+async function siRequestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && document.visibilityState === 'visible' && !siWakeLock) {
+      siWakeLock = await navigator.wakeLock.request('screen');
+      siWakeLock.addEventListener('release', () => { siWakeLock = null; });
+    }
+  } catch (e) { /* not supported or not allowed yet — Auto-Lock setting covers it */ }
+}
+
+function siKioskLifecycle() {
+  if (si.kioskLive) return;
+  si.kioskLive = true;
+  si.lastTouch = Date.now();
+  si.loadedYmd = siYmd(new Date());
+  const touch = () => { si.lastTouch = Date.now(); siRequestWakeLock(); };
+  ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, touch, true));
+
+  // Back to the start screen after 60 s without a touch (clears anything typed)
+  setInterval(() => {
+    const onHome = !!document.getElementById('si-kclock');
+    if (!onHome && Date.now() - si.lastTouch > SI_IDLE_MS && si.auth && si.auth.currentUser) siKioskHome();
+    // Overnight (or a new day after sleeping): reload to pick up any site updates
+    if (onHome && siYmd(new Date()) !== si.loadedYmd && Date.now() - si.lastTouch > SI_IDLE_MS) location.reload();
+  }, 5000);
+
+  // Waking from sleep: refresh the clock/state, re-take the wake lock
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    siRequestWakeLock();
+    if (siYmd(new Date()) !== si.loadedYmd) return location.reload();
+    if (si.auth && si.auth.currentUser) siKioskHome();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted && si.auth && si.auth.currentUser) siKioskHome(); });
+
+  // Internet drop banner
+  const banner = document.getElementById('si-offline');
+  const upd = () => { if (banner) banner.style.display = navigator.onLine ? 'none' : 'block'; };
+  window.addEventListener('online', () => { upd(); if (document.getElementById('si-kclock')) siKioskHome(); });
+  window.addEventListener('offline', upd);
+  upd();
+  siRequestWakeLock();
+}
+
+// Saves the mobile-number lookup used by the kiosk (first name, company, last reason/host, open visit).
+// Never stops a sign-in if it fails.
+async function siSaveLookup(mobile, p) {
+  if (!mobile || !/^\d{8,15}$/.test(mobile)) return;
+  try {
+    await setDoc(doc(si.db, 'visitor_lookup', mobile), {
+      uid: p.uid || siUid(),
+      type: p.type || 'visitor',
+      firstName: String(p.firstName || '').slice(0, 60),
+      lastName: String(p.lastName || '').slice(0, 60),
+      organisation: String(p.organisation || '').slice(0, 80),
+      lastPurpose: String(p.lastPurpose || '').slice(0, 100),
+      lastHost: String(p.lastHost || '').slice(0, 80),
+      currentVisitId: p.currentVisitId || null,
+      updatedAt: serverTimestamp()
+    });
+  } catch (e) { console.warn('Visitor lookup not saved (sign-in still OK)', e); }
+}
+
 // ── One click handler for every button on the sign-in screen ────────
 function siOnClick(e) {
   const b = e.target.closest('[data-si]');
@@ -16188,7 +16785,7 @@ function siOnClick(e) {
   const a = b.dataset.si;
   if (a === 'pick-type') {
     const type = b.dataset.type;
-    if (type === 'staff') return siRenderStaffSoon();
+    if (type === 'staff') return SI_KIOSK ? siKioskStaff() : siStaffStart();
     si.draft.type = type;
     return siRenderDetails();
   }
@@ -16203,10 +16800,30 @@ function siOnClick(e) {
   if (a === 'sign-out')         return siSignOutVisit();
   if (a === 'not-me')           return siNotMe();
   if (a === 'retry')            { siRender('<div class="si-spinner"></div>'); return siStart(); }
+  // Staff sign-in
+  if (a === 'staff-start')      return siStaffStart();
+  if (a === 'staff-login')      return siStaffLogin();
+  if (a === 'staff-in')         return siStaffSignIn();
+  if (a === 'staff-out')        return siStaffSignOut();
+  // iPad kiosk
+  if (a === 'kiosk-setup')      return siKioskSetup();
+  if (a === 'k-home')           return siKioskHome();
+  if (a === 'k-in')             return siRenderKeypad('in');
+  if (a === 'k-out')            return siRenderKeypad('out');
+  if (a === 'k-first')          { si.draft = {}; return siRenderType(); }
+  if (a === 'kp')               return siKeypadPress(b.dataset.k);
+  if (a === 'k-staff')          return siKioskStaff();
+  if (a === 'k-staff-pick')     return siKioskStaffPick(b.dataset.name);
 }
 
 if (SI_PARAM) {
   document.getElementById('signin-screen').addEventListener('click', siOnClick);
+  document.querySelector('#signin-screen .si-brand').addEventListener('click', siBrandTap);
+  document.addEventListener('keydown', e => {   // Enter submits the login forms
+    if (e.key !== 'Enter') return;
+    if (document.querySelector('[data-si="staff-login"]')) siStaffLogin();
+    else if (document.querySelector('[data-si="kiosk-setup"]')) siKioskSetup();
+  });
   siStart();
 }
 </script>

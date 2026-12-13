@@ -5183,6 +5183,26 @@
         <div id="leave-settings-msg" style="display:none;font-size:13px;font-weight:600;color:var(--green);margin-top:10px"></div>
       </div>
 
+      <!-- ── 🧾 VISITOR SIGN-IN OPTIONS (Dec 2026) — the types visitors choose from on the sign-in page,
+           and each type's reasons. Saved in kiosk_config/signin_settings { types:[…] }.
+           Buttons use data-vst="…" (handled in the VISITORS code in the main script). ── -->
+      <div id="admin-visitor-types" style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;margin-bottom:24px;border-left:4px solid var(--gold)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:0.3px">🧾 Sign-in options — visitor types</div>
+            <div style="font-size:12px;color:var(--subtext);margin-top:3px;line-height:1.5">
+              The buttons visitors choose from on the sign-in page, in this order. Add a type (e.g. Service Provider), rename or hide one, and set its reasons for visiting.
+              Contractor, Placement and Staff keep their extra steps; added types work like Visitor.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-shrink:0">
+            <button class="btn btn-outline" data-vst="add">+ Add a type</button>
+            <button class="btn btn-gold" data-vst="save">💾 Save</button>
+          </div>
+        </div>
+        <div id="vst-list"><div class="spinner"></div></div>
+        <div id="vst-msg" style="display:none;font-size:13px;font-weight:600;margin-top:10px"></div>
+      </div>
+
       <!-- ── 🪪 VISITORS ACCESS (Stage 2, Dec 2026) — who can see the On site now board and History.
            Saved in access_lists/visitors { board:[emails], history:[emails] }. The Firestore rules check
            the same list. Buttons use data-vsa="…" (handled in the VISITORS code in the main script). ── -->
@@ -7948,6 +7968,7 @@ const firebaseConfig = {
   let _vsHistory = [];
   let _vsAccess = { board: [], history: [] };
   let _vsAccessStaff = [];
+  let _vsTypesLoaded = false;
 
   // ── Helpers (Adelaide time) ──
   function vsType(id) { return VS_TYPES[id] || { label: id || '—', colour: '#9aa3b8', icon: '•' }; }
@@ -7997,7 +8018,9 @@ const firebaseConfig = {
     if (!currentCanSeeVisitorHistory) _vsTab = 'board';
     const from = document.getElementById('vs-h-from'), to = document.getElementById('vs-h-to');
     if (!to.value) { const today = vsYmd(new Date()); to.value = today; from.value = vsAddDays(today, -6); }
-    visitorsShowTab(_vsTab);
+    // Load the admin-edited type names/colours once, then show the board or history
+    if (!_vsTypesLoaded) { _vsTypesLoaded = true; vstLoadTypes().then(() => visitorsShowTab(_vsTab)); }
+    else visitorsShowTab(_vsTab);
     if (!_vsBoardTimer) {
       // Refresh the board every minute while it's open
       _vsBoardTimer = setInterval(() => {
@@ -8293,6 +8316,164 @@ const firebaseConfig = {
   document.getElementById('admin-visitors').addEventListener('change', vsAdminOnClick);
   document.getElementById('admin-visitors').addEventListener('click', e => { if (e.target.closest('[data-vsa="save"]')) visitorsAdminSave(); });
   document.getElementById('vs-access-filter').addEventListener('input', visitorsAdminRender);
+
+  // ── Admin → 🪪 Visitors → 🧾 Sign-in options (visitor types + reasons) ──
+  // Saved in kiosk_config/signin_settings = { types: [ {id, label, desc, icon, colour, purposes:[…],
+  //   hostRequired, orgRequired, hidden, builtIn} ] } in the order they show on the sign-in page.
+  // The sign-in page reads this (kiosk_config is public-read). Built-in types can be hidden but not
+  // removed, because old visit records and the sign-in steps depend on them. Added types get an id
+  // like "c_m4x2k1" and work like Visitor.
+  const VST_DEFAULTS = [ // keep in step with SI_TYPES / SI_PURPOSES in the visitor sign-in script
+    { id: 'visitor',    label: 'Visitor',                         desc: 'Parents, guests, meetings, deliveries',  icon: '👋', colour: '#2563eb', purposes: ['Meeting', 'Parent/carer meeting', 'Event/assembly', 'Delivery', 'Other'], hostRequired: true },
+    { id: 'contractor', label: 'Contractor',                      desc: 'Trades, maintenance, service providers', icon: '🛠️', colour: '#ea580c', purposes: ['Maintenance/repair', 'Inspection/quote', 'Installation', 'Delivery', 'Other'], hostRequired: true },
+    { id: 'trt',        label: 'TRT',                             desc: 'Temporary relief teacher',               icon: '🍎', colour: '#059669', purposes: ['Relief teaching'], hostRequired: false },
+    { id: 'placement',  label: 'Pre-Service Teacher / Placement', desc: 'University placement students',          icon: '🎓', colour: '#7c3aed', purposes: ['Placement day'], hostRequired: false },
+    { id: 'staff',      label: 'Staff',                           desc: 'Highbury staff',                         icon: '🏫', colour: '#242b63', purposes: [], hostRequired: false }
+  ];
+  const VST_BUILTIN = VST_DEFAULTS.map(t => t.id);
+  const VST_COLOURS = [
+    ['#2563eb', 'Blue'], ['#0891b2', 'Teal'], ['#059669', 'Green'], ['#65a30d', 'Lime'], ['#c88a0e', 'Gold'],
+    ['#ea580c', 'Orange'], ['#dc2626', 'Red'], ['#db2777', 'Pink'], ['#7c3aed', 'Purple'], ['#242b63', 'Navy'],
+    ['#92400e', 'Brown'], ['#475569', 'Grey']
+  ];
+  let _vstTypes = [];
+
+  // Merges saved settings over the defaults (built-in types always present).
+  function vstMerge(saved) {
+    const list = (Array.isArray(saved) ? saved : []).filter(t => t && t.id && t.label).map(t => ({ ...t }));
+    VST_DEFAULTS.forEach(d => { if (!list.some(t => t.id === d.id)) list.push({ ...d, hidden: false }); });
+    return list.map(t => ({
+      id: t.id, label: t.label, desc: t.desc || '', icon: t.icon || '•', colour: t.colour || '#2563eb',
+      purposes: Array.isArray(t.purposes) ? t.purposes : [], hostRequired: !!t.hostRequired,
+      orgRequired: !!t.orgRequired, hidden: !!t.hidden, builtIn: VST_BUILTIN.includes(t.id)
+    }));
+  }
+
+  // Loads the saved types and updates the colours/labels used on the board and History.
+  async function vstLoadTypes() {
+    let saved = null;
+    try {
+      const snap = await getDoc(doc(db, 'kiosk_config', 'signin_settings'));
+      if (snap.exists()) saved = snap.data().types;
+    } catch (e) { console.warn('Sign-in settings not loaded', e); }
+    const types = vstMerge(saved);
+    types.forEach(t => { VS_TYPES[t.id] = { label: t.id === 'placement' ? 'Placement' : t.label, colour: t.colour, icon: t.icon }; });
+    const sel = document.getElementById('vs-h-type');
+    if (sel) {
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">All types</option>` + types.map(t => `<option value="${escHtml(t.id)}">${escHtml(t.label)}</option>`).join('');
+      sel.value = cur;
+    }
+    return types;
+  }
+
+  async function vstAdminLoad() {
+    document.getElementById('vst-list').innerHTML = '<div class="spinner"></div>';
+    _vstTypes = await vstLoadTypes();
+    vstRender();
+  }
+
+  function vstRender() {
+    const box = document.getElementById('vst-list');
+    box.innerHTML = _vstTypes.map((t, i) => `
+      <div class="vst-card" data-i="${i}" style="border:1px solid var(--gray2);border-left:5px solid ${escHtml(t.colour)};border-radius:10px;padding:14px 16px;margin-bottom:10px;${t.hidden ? 'opacity:.6;' : ''}">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input class="form-input vst-icon" value="${escHtml(t.icon)}" maxlength="4" title="Icon (emoji)" style="width:56px;text-align:center;font-size:18px;padding:6px">
+          <input class="form-input vst-label" value="${escHtml(t.label)}" maxlength="40" placeholder="Name, e.g. Service Provider" style="flex:1;min-width:180px;font-weight:700">
+          <select class="form-input vst-colour" style="width:120px">
+            ${VST_COLOURS.map(([c, n]) => `<option value="${c}" ${c === t.colour ? 'selected' : ''}>${n}</option>`).join('')}
+          </select>
+          <label style="display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--navy);white-space:nowrap"><input type="checkbox" class="vst-show" ${t.hidden ? '' : 'checked'}> Show</label>
+          <button class="btn btn-sm btn-outline" data-vst="up" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button class="btn btn-sm btn-outline" data-vst="down" title="Move down" ${i === _vstTypes.length - 1 ? 'disabled' : ''}>↓</button>
+          ${t.builtIn ? `<span style="font-size:11px;color:var(--subtext);white-space:nowrap">built-in</span>` : `<button class="btn btn-sm btn-outline" data-vst="remove" style="color:var(--red)">Remove</button>`}
+        </div>
+        <input class="form-input vst-desc" value="${escHtml(t.desc)}" maxlength="80" placeholder="Short description shown under the name" style="margin-top:8px">
+        ${t.id === 'staff' ? `<div style="font-size:12px;color:var(--subtext);margin-top:8px">Staff sign-in has no reasons or host — it just records times.</div>` : `
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:8px;align-items:start">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--subtext);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Reasons for visiting — one per line (include "Other" to let them type their own)</div>
+            <textarea class="form-input vst-purposes" rows="${Math.max(2, Math.min(6, t.purposes.length))}">${escHtml(t.purposes.join('\n'))}</textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding-top:18px;font-size:13px;color:var(--navy)">
+            <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="vst-host" ${t.hostRequired ? 'checked' : ''}> Must say who they're seeing</label>
+            ${t.id === 'contractor' || t.id === 'placement'
+              ? `<span style="font-size:12px;color:var(--subtext)">${t.id === 'contractor' ? 'Company' : 'University'} is always required</span>`
+              : `<label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" class="vst-org" ${t.orgRequired ? 'checked' : ''}> Organisation required</label>`}
+          </div>
+        </div>`}
+      </div>`).join('');
+  }
+
+  // Reads what's typed on screen back into _vstTypes (before moving, adding, removing or saving).
+  function vstCollect() {
+    document.querySelectorAll('#vst-list .vst-card').forEach(card => {
+      const t = _vstTypes[Number(card.dataset.i)];
+      if (!t) return;
+      const q = s => card.querySelector(s);
+      t.icon = q('.vst-icon').value.trim() || '•';
+      t.label = q('.vst-label').value.trim();
+      t.colour = q('.vst-colour').value;
+      t.hidden = !q('.vst-show').checked;
+      t.desc = q('.vst-desc').value.trim();
+      if (q('.vst-purposes')) t.purposes = q('.vst-purposes').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 15).map(s => s.slice(0, 60));
+      if (q('.vst-host')) t.hostRequired = q('.vst-host').checked;
+      if (q('.vst-org')) t.orgRequired = q('.vst-org').checked;
+    });
+  }
+
+  function vstMsg(text, ok) {
+    const m = document.getElementById('vst-msg');
+    m.textContent = text; m.style.color = ok ? 'var(--green)' : 'var(--red)'; m.style.display = 'block';
+    if (ok) setTimeout(() => m.style.display = 'none', 4000);
+  }
+
+  async function vstSave() {
+    vstCollect();
+    const blank = _vstTypes.find(t => !t.label);
+    if (blank) return vstMsg('❌ Every type needs a name.', false);
+    const noReasons = _vstTypes.find(t => t.id !== 'staff' && !t.hidden && !t.purposes.length);
+    if (noReasons) return vstMsg(`❌ "${noReasons.label}" needs at least one reason for visiting.`, false);
+    if (!_vstTypes.some(t => !t.hidden && t.id !== 'staff')) return vstMsg('❌ At least one visitor type must be shown.', false);
+    try {
+      await setDoc(doc(db, 'kiosk_config', 'signin_settings'), {
+        types: _vstTypes.map(t => ({
+          id: t.id, label: t.label, desc: t.desc, icon: t.icon, colour: t.colour, purposes: t.purposes,
+          hostRequired: t.hostRequired, orgRequired: t.orgRequired, hidden: t.hidden, builtIn: t.builtIn
+        })),
+        updatedAt: serverTimestamp(),
+        updatedBy: currentStaffName || ''
+      });
+      await vstLoadTypes();
+      vstRender();
+      vstMsg('✅ Saved! The sign-in page shows the new options straight away.', true);
+    } catch (e) { vstMsg('❌ Error: ' + e.message, false); }
+  }
+
+  document.getElementById('admin-visitor-types').addEventListener('click', e => {
+    const b = e.target.closest('[data-vst]');
+    if (!b || b.disabled) return;
+    const a = b.dataset.vst;
+    if (a === 'save') return vstSave();
+    vstCollect();
+    const card = b.closest('.vst-card');
+    const i = card ? Number(card.dataset.i) : -1;
+    if (a === 'add') {
+      _vstTypes.push({ id: 'c_' + Date.now().toString(36), label: '', desc: '', icon: '🔹', colour: '#0891b2',
+        purposes: ['Other'], hostRequired: false, orgRequired: false, hidden: false, builtIn: false });
+      vstRender();
+      const inputs = document.querySelectorAll('#vst-list .vst-label');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+      return;
+    }
+    if (a === 'up' && i > 0) [_vstTypes[i - 1], _vstTypes[i]] = [_vstTypes[i], _vstTypes[i - 1]];
+    if (a === 'down' && i < _vstTypes.length - 1) [_vstTypes[i + 1], _vstTypes[i]] = [_vstTypes[i], _vstTypes[i + 1]];
+    if (a === 'remove') {
+      if (!confirm(`Remove "${_vstTypes[i].label || 'this type'}"? Visitors who already chose it keep it on their records. Tip: untick Show to hide it instead.`)) return;
+      _vstTypes.splice(i, 1);
+    }
+    vstRender();
+  });
 
   // ══════════════════════════════════════
   // STAFF LOGINS — created by admins
@@ -8615,7 +8796,7 @@ const firebaseConfig = {
       ) b.classList.add('active');
     });
     if (view === 'tickets')  { renderDashboard(); renderAllTickets(allTickets); setupReportDropdowns(); applyFilters(); }
-    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); visitorsAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
+    if (view === 'admin')    { loadAdminUsers(); kioskConfigLoad(); bulletinConfigLoad(); ticketRoutingLoad(); leaveSettingsLoad(); keyDatesAdminLoad(); visitorsAdminLoad(); vstAdminLoad(); adminShowTab(_adminTab); clubsConfigLoad(); ensemblesConfigLoad(); nitLoad(); if (!_spSessions) spLoad(); else { spAdminRender(); } }
     if (view === 'naplan' && !_npInited) { _npInited = true; npInitDashboard(); }
     if (view === 'meetings') meetingsInit();
     if (view === 'leadershipMeetings') lmInit();
@@ -10215,7 +10396,7 @@ const firebaseConfig = {
         { icon: '🪪', title: 'Visitors board (selected staff)',
           summary: 'A new Visitors page shows who is signed in on site right now, and a history of past visits.',
           benefit: 'The front office and leadership can see at a glance who is on site, and follow up anyone who forgot to sign out.',
-          details: 'Only admins and staff chosen in Admin → Visitors can see this page. "On site now" lists everyone signed in, with who they are seeing and when they arrived, and lets you sign someone out. Anyone still signed in at 6pm is signed out automatically and flagged so it can be followed up. "History" lets you search past visits by date, name or company.' }
+          details: 'Only admins and staff chosen in Admin → Visitors can see this page. "On site now" lists everyone signed in, with who they are seeing and when they arrived, and lets you sign someone out. Anyone still signed in at 6pm is signed out automatically and flagged so it can be followed up. "History" lets you search past visits by date, name or company. Admins can also change the types of visitor people choose from (for example adding Service Provider) and the reasons for visiting.' }
       ]
     },
     {
@@ -10557,7 +10738,7 @@ const firebaseConfig = {
     nit:           ['admin-nit'],
     notifications: ['admin-routing', 'admin-leave'],
     keydates:      ['admin-keydates'],
-    visitors:      ['admin-visitors']
+    visitors:      ['admin-visitor-types', 'admin-visitors']
   };
   let _adminTab = 'staff';
 
@@ -15418,6 +15599,13 @@ const SI_CONTRACTOR_INDUCTION =
   'I have completed the Highbury Primary School contractor induction. I will report to the front office on arrival, ' +
   'follow the school\'s work health and safety requirements, and check with the front office or my host before starting work.';
 
+// ⚙️ Admins can edit the types (add new ones like "Service Provider", rename, hide, change colours,
+// reasons and "must say who they're seeing") in Admin → 🪪 Visitors → Sign-in options.
+// Those edits are saved in kiosk_config/signin_settings and loaded by siLoadSettings() below.
+// The lists above are only the starting defaults. Built-in types keep their special steps:
+// contractor = induction tick + company required; placement = university, supervisor, dates;
+// staff = staff sign-in (coming later). Added types behave like Visitor.
+
 // Friendly names for each sign-in point (the ?signin= value in the link)
 const SI_LOCATIONS = { 'front-office': 'Front office' };
 
@@ -15436,7 +15624,28 @@ const si = {
 function siEsc(s) {
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-function siType(id) { return SI_TYPES.find(t => t.id === id) || SI_TYPES[0]; }
+function siType(id) {
+  return SI_TYPES.find(t => t.id === id) || { id, label: 'Visitor', desc: '', colour: '#2563eb', icon: '👋' };
+}
+
+// Loads the admin-edited sign-in types (Admin → 🪪 Visitors → Sign-in options), if saved.
+async function siLoadSettings() {
+  try {
+    const snap = await getDoc(doc(si.db, 'kiosk_config', 'signin_settings'));
+    if (!snap.exists() || !Array.isArray(snap.data().types) || !snap.data().types.length) return;
+    const saved = snap.data().types.filter(t => t && t.id && t.label);
+    // Built-in types always exist (an admin can hide them, not delete them)
+    SI_TYPES.forEach(def => { if (!saved.some(t => t.id === def.id)) saved.push({ ...def, hidden: false }); });
+    SI_TYPES.splice(0, SI_TYPES.length, ...saved.map(t => ({
+      id: t.id, label: t.label, desc: t.desc || '', colour: t.colour || '#2563eb', icon: t.icon || '•',
+      hidden: !!t.hidden, orgRequired: !!t.orgRequired
+    })));
+    saved.forEach(t => {
+      if (Array.isArray(t.purposes)) SI_PURPOSES[t.id] = t.purposes.filter(Boolean);
+      SI_HOST_REQUIRED[t.id] = !!t.hostRequired;
+    });
+  } catch (e) { console.warn('Sign-in settings not loaded — using defaults', e); }
+}
 function siLocationName() {
   if (SI_LOCATIONS[SI_PARAM]) return SI_LOCATIONS[SI_PARAM];
   const s = String(SI_PARAM || '').replace(/[-_]+/g, ' ').trim();
@@ -15515,6 +15724,7 @@ async function siStart() {
       const stop = onAuthStateChanged(si.auth, u => { stop(); resolve(u); });
     });
     if (!si.user) si.user = (await signInAnonymously(si.auth)).user;
+    await siLoadSettings();
     await siLoadState();
     siRoute();
   } catch (e) {
@@ -15563,7 +15773,7 @@ function siRenderType() {
     <div class="si-h1">Welcome to Highbury</div>
     <div class="si-sub">Looks like it's your first time signing in on this phone. It takes about a minute, and next time it's just a few seconds.</div>
     <div class="si-types">
-      ${SI_TYPES.map(t => `
+      ${SI_TYPES.filter(t => !t.hidden).map(t => `
         <button class="si-type" data-si="pick-type" data-type="${t.id}">
           <span class="si-type-icon" style="background:${t.colour}1a">${t.icon}</span>
           <span><span class="si-type-name">${siEsc(t.label)}</span><span class="si-type-desc" style="display:block">${siEsc(t.desc)}</span></span>
@@ -15586,7 +15796,7 @@ function siRenderStaffSoon() {
 function siRenderDetails() {
   const d = si.draft, t = d.type;
   const orgLabel = t === 'contractor' ? 'Company' : t === 'placement' ? 'University' : 'Organisation';
-  const orgReq = (t === 'contractor' || t === 'placement');
+  const orgReq = (t === 'contractor' || t === 'placement' || !!siType(t).orgRequired);
   siRender(`
     ${siSteps(2, 4)}
     ${siChip(t)}
@@ -15645,6 +15855,7 @@ function siDetailsNext() {
   if (m.length < 8 || m.length > 15) return siShowErr('Please enter a valid mobile number.');
   if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return siShowErr('That email address doesn\'t look right. You can leave it blank.');
   if (d.type === 'contractor' && !d.organisation) return siShowErr('Please enter your company name.');
+  if (siType(d.type).orgRequired && !d.organisation) return siShowErr('Please enter your organisation.');
   if (d.type === 'placement') {
     if (!d.organisation) return siShowErr('Please enter your university.');
     if (!d.supervisor) return siShowErr('Please enter your supervising teacher.');

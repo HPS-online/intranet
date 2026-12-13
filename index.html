@@ -15874,6 +15874,16 @@ async function siLoadState() {
       }
     } catch (e) { console.warn('Could not load current visit', e); }
   }
+  // Signed in another way today (e.g. at the front counter iPad by mobile number)? Those visits carry
+  // this phone's ID too, so look for any open visit of ours from today and offer Sign out.
+  if (!si.visit) {
+    try {
+      const snap = await getDocs(query(collection(si.db, 'site_visits'), where('uid', '==', si.user.uid), where('status', '==', 'in')));
+      const today = siYmd(new Date());
+      const open = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => v.ymd === today);
+      if (open.length) si.visit = open[open.length - 1];
+    } catch (e) { console.warn('Could not check for other open visits', e); }
+  }
 }
 
 function siRoute() {
